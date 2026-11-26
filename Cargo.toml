@@ -1,0 +1,10 @@
+[workspace]
+members = [
+    "services/rust/matchmaking",
+    "services/rust/session",
+    "services/rust/headless-client",
+    "crates/contracts",
+    "crates/game-runtime",
+    "crates/dungeon-mode",
+]
+resolver = "2"
