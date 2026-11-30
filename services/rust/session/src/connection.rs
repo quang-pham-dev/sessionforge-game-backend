@@ -5,6 +5,7 @@ use crate::{
     protocol::ClientCommand,
     room::{Room, RoomError},
 };
+use sessionforge_dungeon_mode::DungeonResult;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QueueError {
@@ -43,7 +44,10 @@ impl OutboundQueue {
 }
 
 enum ActorMessage {
-    Command(ClientCommand, mpsc::Sender<Result<(), RoomError>>),
+    Command(
+        ClientCommand,
+        mpsc::Sender<Result<CommandOutcome, RoomError>>,
+    ),
     Join(String, mpsc::Sender<Result<String, RoomError>>),
     Reconnect(
         String,
@@ -54,6 +58,11 @@ enum ActorMessage {
     Tick(u64),
     Snapshot(mpsc::Sender<crate::room::ReconnectSnapshot>),
     Stop,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommandOutcome {
+    pub terminal: Option<DungeonResult>,
 }
 
 /// A room is mutated by one worker thread. Network adapters submit messages
@@ -70,7 +79,10 @@ impl RoomActor {
             while let Ok(message) = receiver.recv() {
                 match message {
                     ActorMessage::Command(command, reply) => {
-                        let _ = reply.send(room.apply(command));
+                        let result = room.apply(command).map(|_| CommandOutcome {
+                            terminal: room.take_terminal_result(),
+                        });
+                        let _ = reply.send(result);
                     }
                     ActorMessage::Join(player_id, reply) => {
                         let _ = reply.send(room.join(&player_id));
@@ -99,6 +111,10 @@ impl RoomActor {
     }
 
     pub fn apply(&self, command: ClientCommand) -> Result<(), RoomError> {
+        self.apply_with_terminal(command).map(|_| ())
+    }
+
+    pub fn apply_with_terminal(&self, command: ClientCommand) -> Result<CommandOutcome, RoomError> {
         let (reply, receiver) = mpsc::channel();
         self.sender
             .send(ActorMessage::Command(command, reply))

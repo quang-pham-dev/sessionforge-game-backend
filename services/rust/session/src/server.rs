@@ -10,8 +10,25 @@ use tokio_tungstenite::{accept_async, tungstenite::Message, WebSocketStream};
 use crate::connection::{OutboundQueue, QueueError, RoomActor};
 use crate::protocol::ClientCommand;
 use crate::room::RoomError;
+use sessionforge_dungeon_mode::DungeonResult;
 
 pub const SESSION_PROTOCOL_VERSION: u32 = 1;
+
+pub trait Authenticator: Send + Sync {
+    fn authenticate(&self, player_id: &str, access_token: &str) -> Result<(), AuthError>;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AuthError;
+
+#[derive(Debug, Default)]
+pub struct AllowAllAuthenticator;
+
+impl Authenticator for AllowAllAuthenticator {
+    fn authenticate(&self, _player_id: &str, _access_token: &str) -> Result<(), AuthError> {
+        Ok(())
+    }
+}
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -56,6 +73,10 @@ pub enum ServerFrame {
         room_id: String,
         enemy_health: i32,
     },
+    Finished {
+        event_id: String,
+        result: TerminalFrame,
+    },
     Pong,
     Error {
         code: String,
@@ -63,12 +84,20 @@ pub enum ServerFrame {
     Closed,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum TerminalFrame {
+    Completed { reward_points: u32 },
+    Failed { reason: String },
+}
+
+#[derive(Clone)]
 pub struct ServerConfig {
     pub max_frame_size: usize,
     pub outbound_capacity: usize,
     pub max_messages_per_second: u32,
     pub write_timeout: Duration,
+    pub authenticator: Arc<dyn Authenticator>,
 }
 
 impl Default for ServerConfig {
@@ -78,6 +107,7 @@ impl Default for ServerConfig {
             outbound_capacity: 64,
             max_messages_per_second: 30,
             write_timeout: Duration::from_secs(5),
+            authenticator: Arc::new(AllowAllAuthenticator),
         }
     }
 }
@@ -190,6 +220,14 @@ where
                 && !player_id.is_empty()
                 && !access_token.is_empty() =>
             {
+                if config
+                    .authenticator
+                    .authenticate(&player_id, &access_token)
+                    .is_err()
+                {
+                    send_error(&mut socket, &mut outbound, "unauthorized", &config).await?;
+                    continue;
+                }
                 authenticated_player = Some(player_id.clone());
                 send_frame(
                     &mut socket,
@@ -331,22 +369,45 @@ async fn handle_command<S>(
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
-    match actor.apply(command) {
-        Ok(()) => {
+    match actor.apply_with_terminal(command) {
+        Ok(outcome) => {
             let snapshot = actor.snapshot().map_err(|_| ServerError::QueueFull)?;
+            let room_id = snapshot.room_id.clone();
             send_frame(
                 socket,
                 outbound,
                 ServerFrame::Snapshot {
                     protocol_version: SESSION_PROTOCOL_VERSION,
-                    room_id: snapshot.room_id,
+                    room_id,
                     enemy_health: snapshot.snapshot.enemy_health,
                 },
                 config,
             )
-            .await
+            .await?;
+            if let Some(result) = outcome.terminal {
+                send_frame(
+                    socket,
+                    outbound,
+                    ServerFrame::Finished {
+                        event_id: format!("{}:terminal:v1", snapshot.room_id),
+                        result: terminal_frame(result),
+                    },
+                    config,
+                )
+                .await?;
+            }
+            Ok(())
         }
         Err(error) => send_error(socket, outbound, room_error_code(&error), config).await,
+    }
+}
+
+fn terminal_frame(result: DungeonResult) -> TerminalFrame {
+    match result {
+        DungeonResult::Completed { reward_points } => TerminalFrame::Completed { reward_points },
+        DungeonResult::Failed { reason } => TerminalFrame::Failed {
+            reason: reason.into(),
+        },
     }
 }
 

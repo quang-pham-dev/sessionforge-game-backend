@@ -83,4 +83,29 @@ async fn websocket_auth_join_and_invalid_command_are_mapped_to_stable_frames() {
             code: "invalid_command".into()
         }
     );
+
+    socket
+        .send(Message::Text(
+            serde_json::to_string(&ClientFrame::Attack {
+                sequence: 0,
+                enemy_id: 1,
+                damage: 100,
+            })
+            .unwrap()
+            .into(),
+        ))
+        .await
+        .unwrap();
+    let snapshot: ServerFrame =
+        serde_json::from_str(socket.next().await.unwrap().unwrap().to_text().unwrap()).unwrap();
+    assert!(matches!(snapshot, ServerFrame::Snapshot { .. }));
+    let terminal: ServerFrame =
+        serde_json::from_str(socket.next().await.unwrap().unwrap().to_text().unwrap()).unwrap();
+    assert_eq!(
+        terminal,
+        ServerFrame::Finished {
+            event_id: "room-1:terminal:v1".into(),
+            result: sessionforge_session::server::TerminalFrame::Completed { reward_points: 100 },
+        }
+    );
 }

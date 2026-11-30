@@ -1,6 +1,6 @@
 use crate::server::ServerConfig;
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct SessionConfig {
     pub bind_addr: String,
     pub room_id: String,
