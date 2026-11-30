@@ -7,7 +7,10 @@ import (
 
 type MessageBus interface {
 	Publish(ctx context.Context, topic string, payload []byte) error
-	Consume(ctx context.Context, topic string, handler func(context.Context, []byte) error) error
+}
+
+type ConsumerBus interface {
+	Consume(ctx context.Context, config ConsumerConfig, handler func(context.Context, []byte) error) error
 }
 
 type EventPublisher struct {
