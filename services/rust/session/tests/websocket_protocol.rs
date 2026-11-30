@@ -1,0 +1,86 @@
+use std::sync::Arc;
+
+use futures_util::{SinkExt, StreamExt};
+use serde_json::json;
+use sessionforge_session::{
+    connection::RoomActor,
+    room::Room,
+    server::{serve_connection, ClientFrame, ServerConfig, ServerFrame},
+};
+use tokio_tungstenite::{client_async, tungstenite::Message};
+
+async fn start_server(
+    actor: Arc<RoomActor>,
+) -> tokio_tungstenite::WebSocketStream<tokio::io::DuplexStream> {
+    let (client_stream, server_stream) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        serve_connection(server_stream, actor, ServerConfig::default())
+            .await
+            .unwrap();
+    });
+    client_async("ws://sessionforge.test", client_stream)
+        .await
+        .unwrap()
+        .0
+}
+
+#[tokio::test]
+async fn websocket_auth_join_and_invalid_command_are_mapped_to_stable_frames() {
+    let actor = Arc::new(RoomActor::spawn(Room::empty("room-1")));
+    let mut socket = start_server(actor).await;
+
+    socket
+        .send(Message::Text(
+            serde_json::to_string(&ClientFrame::Auth {
+                protocol_version: 1,
+                player_id: "player-a".into(),
+                access_token: "test-token".into(),
+            })
+            .unwrap()
+            .into(),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<ServerFrame>(
+            socket.next().await.unwrap().unwrap().to_text().unwrap()
+        )
+        .unwrap(),
+        ServerFrame::Authenticated {
+            player_id: "player-a".into()
+        }
+    );
+
+    socket
+        .send(Message::Text(
+            serde_json::to_string(&ClientFrame::Join {
+                room_id: "room-1".into(),
+                reconnect_token: None,
+            })
+            .unwrap()
+            .into(),
+        ))
+        .await
+        .unwrap();
+    let joined = socket.next().await.unwrap().unwrap();
+    let joined: ServerFrame = serde_json::from_str(joined.to_text().unwrap()).unwrap();
+    assert!(matches!(joined, ServerFrame::Joined { .. }));
+
+    socket
+        .send(Message::Text(
+            json!({"type":"move","sequence":0,"dx":9,"dy":0})
+                .to_string()
+                .into(),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<ServerFrame>(
+            socket.next().await.unwrap().unwrap().to_text().unwrap()
+        )
+        .unwrap(),
+        ServerFrame::Error {
+            code: "invalid_command".into()
+        }
+    );
+}

@@ -44,6 +44,13 @@ impl OutboundQueue {
 
 enum ActorMessage {
     Command(ClientCommand, mpsc::Sender<Result<(), RoomError>>),
+    Join(String, mpsc::Sender<Result<String, RoomError>>),
+    Reconnect(
+        String,
+        String,
+        mpsc::Sender<Result<crate::room::ReconnectSnapshot, RoomError>>,
+    ),
+    Disconnect(String, mpsc::Sender<Result<String, RoomError>>),
     Tick(u64),
     Snapshot(mpsc::Sender<crate::room::ReconnectSnapshot>),
     Stop,
@@ -64,6 +71,15 @@ impl RoomActor {
                 match message {
                     ActorMessage::Command(command, reply) => {
                         let _ = reply.send(room.apply(command));
+                    }
+                    ActorMessage::Join(player_id, reply) => {
+                        let _ = reply.send(room.join(&player_id));
+                    }
+                    ActorMessage::Reconnect(player_id, token, reply) => {
+                        let _ = reply.send(room.reconnect(&player_id, &token));
+                    }
+                    ActorMessage::Disconnect(player_id, reply) => {
+                        let _ = reply.send(room.disconnect(&player_id));
                     }
                     ActorMessage::Tick(delta_ms) => room.tick(delta_ms),
                     ActorMessage::Snapshot(reply) => {
@@ -86,6 +102,38 @@ impl RoomActor {
         let (reply, receiver) = mpsc::channel();
         self.sender
             .send(ActorMessage::Command(command, reply))
+            .map_err(|_| RoomError::Closed)?;
+        receiver.recv().map_err(|_| RoomError::Closed)?
+    }
+
+    pub fn join(&self, player_id: &str) -> Result<String, RoomError> {
+        let (reply, receiver) = mpsc::channel();
+        self.sender
+            .send(ActorMessage::Join(player_id.to_owned(), reply))
+            .map_err(|_| RoomError::Closed)?;
+        receiver.recv().map_err(|_| RoomError::Closed)?
+    }
+
+    pub fn reconnect(
+        &self,
+        player_id: &str,
+        token: &str,
+    ) -> Result<crate::room::ReconnectSnapshot, RoomError> {
+        let (reply, receiver) = mpsc::channel();
+        self.sender
+            .send(ActorMessage::Reconnect(
+                player_id.to_owned(),
+                token.to_owned(),
+                reply,
+            ))
+            .map_err(|_| RoomError::Closed)?;
+        receiver.recv().map_err(|_| RoomError::Closed)?
+    }
+
+    pub fn disconnect(&self, player_id: &str) -> Result<String, RoomError> {
+        let (reply, receiver) = mpsc::channel();
+        self.sender
+            .send(ActorMessage::Disconnect(player_id.to_owned(), reply))
             .map_err(|_| RoomError::Closed)?;
         receiver.recv().map_err(|_| RoomError::Closed)?
     }
