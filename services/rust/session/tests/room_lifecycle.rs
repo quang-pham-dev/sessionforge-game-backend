@@ -38,6 +38,19 @@ fn reconnect_recovers_latest_snapshot() {
 }
 
 #[test]
+fn room_uses_the_declared_member_ids_for_authoritative_commands() {
+    let mut room = Room::new("room-custom", ["alpha", "bravo"]);
+    room.apply(ClientCommand::Move {
+        player_id: "alpha".into(),
+        sequence: 0,
+        dx: 1,
+        dy: 0,
+    })
+    .unwrap();
+    assert_eq!(room.snapshot().players[0].player_id, "alpha");
+}
+
+#[test]
 fn terminal_result_is_emitted_once_and_room_closes() {
     let mut room = room();
     room.apply(ClientCommand::Attack {

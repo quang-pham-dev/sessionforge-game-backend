@@ -59,7 +59,13 @@ impl Room {
     }
 
     pub fn new(room_id: impl Into<String>, players: [&str; 2]) -> Self {
-        let mut room = Self::empty(room_id);
+        let mut room = Self {
+            room_id: room_id.into(),
+            status: RoomStatus::Creating,
+            members: BTreeMap::new(),
+            game: DungeonMode::new(players),
+            terminal_result: None,
+        };
         for player in players {
             room.join(player).expect("valid initial room member");
         }
