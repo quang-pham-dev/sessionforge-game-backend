@@ -1,0 +1,17 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+.cargo-home
+.superpowers
+target
+bin
+coverage
+logs
+.DS_Store
+.vscode
+.idea
+**/*.pem
+**/*.key
+**/credentials.toml

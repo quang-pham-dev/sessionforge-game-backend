@@ -45,3 +45,93 @@ services:
       interval: 10s
       timeout: 5s
       retries: 15
+
+  identity:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.go
+      args:
+        SERVICE: go-identity
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-sessionforge}:${POSTGRES_PASSWORD:-sessionforge_dev_only}@postgres:5432/${POSTGRES_DB:-sessionforge}?sslmode=disable
+      IDENTITY_STORAGE: postgres
+      SESSIONFORGE_JWT_SECRET: ${SESSIONFORGE_JWT_SECRET:-replace-with-at-least-32-local-development-bytes}
+      IDENTITY_HTTP_PORT: "8081"
+      IDENTITY_GRPC_ADDR: 0.0.0.0:7001
+    ports:
+      - "127.0.0.1:${IDENTITY_HTTP_PORT:-8081}:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 7001"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  matchmaking:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.rust
+      args:
+        SERVICE: matchmaking
+    environment:
+      REDIS_URL: redis://redis:6379
+      MATCHMAKING_GRPC_ADDR: 0.0.0.0:7002
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 7002"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  session:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.rust
+      args:
+        SERVICE: session
+    environment:
+      SESSION_BIND_ADDR: 0.0.0.0:9000
+      SESSION_GRPC_ADDR: 0.0.0.0:7003
+    depends_on:
+      matchmaking:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 7003"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.go
+      args:
+        SERVICE: go-gateway
+    environment:
+      SESSIONFORGE_JWT_SECRET: ${SESSIONFORGE_JWT_SECRET:-replace-with-at-least-32-local-development-bytes}
+      IDENTITY_GRPC_ADDR: identity:7001
+      MATCHMAKING_GRPC_ADDR: matchmaking:7002
+      SESSION_GRPC_ADDR: session:7003
+      SERVICE_CALL_TIMEOUT: ${SERVICE_CALL_TIMEOUT:-2s}
+    ports:
+      - "127.0.0.1:${GATEWAY_HTTP_PORT:-8080}:8080"
+    depends_on:
+      identity:
+        condition: service_healthy
+      matchmaking:
+        condition: service_healthy
+      session:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8080"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
