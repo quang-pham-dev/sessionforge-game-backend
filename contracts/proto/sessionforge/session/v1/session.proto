@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package sessionforge.session.v1;
+
+option go_package = "sessionforge/internal/go/contracts/sessionforge/session/v1;sessionv1";
+
+import "sessionforge/common/v1/common.proto";
+
+message JoinRoomRequest {
+  sessionforge.common.v1.RequestContext context = 1;
+  string room_id = 2;
+  string reconnect_token = 3;
+}
+
+message JoinRoomResponse {
+  string room_id = 1;
+  string reconnect_token = 2;
+  GameSnapshot initial_snapshot = 3;
+  sessionforge.common.v1.ErrorStatus error = 4;
+}
+
+message MoveCommand {
+  sessionforge.common.v1.Position target = 1;
+}
+
+message AttackCommand {
+  string target_id = 1;
+  uint32 claimed_damage = 2;
+}
+
+message GameCommand {
+  sessionforge.common.v1.RequestContext context = 1;
+  uint64 client_sequence = 2;
+  oneof action {
+    MoveCommand move = 3;
+    AttackCommand attack = 4;
+  }
+}
+
+message PlayerState {
+  string player_id = 1;
+  sessionforge.common.v1.Position position = 2;
+  uint32 health = 3;
+}
+
+message EnemyState {
+  string enemy_id = 1;
+  sessionforge.common.v1.Position position = 2;
+  uint32 health = 3;
+}
+
+message GameSnapshot {
+  uint32 protocol_version = 1;
+  uint64 server_tick = 2;
+  repeated PlayerState players = 3;
+  repeated EnemyState enemies = 4;
+  bool terminal = 5;
+}
+
+message SessionEvent {
+  uint64 server_tick = 1;
+  string type = 2;
+  string player_id = 3;
+  string target_id = 4;
+}
+
+message GetSessionInfoRequest {
+  sessionforge.common.v1.RequestContext context = 1;
+  string room_id = 2;
+}
+
+message GetSessionInfoResponse {
+  string room_id = 1;
+  string endpoint = 2;
+  uint32 max_players = 3;
+}
+
+service SessionService {
+  rpc GetSessionInfo(GetSessionInfoRequest) returns (GetSessionInfoResponse);
+}

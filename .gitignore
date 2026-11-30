@@ -4,6 +4,7 @@
 !.env.example
 /bin/
 /target/
+/\.cargo-home/
 /logs/
 /coverage/
 .superpowers/

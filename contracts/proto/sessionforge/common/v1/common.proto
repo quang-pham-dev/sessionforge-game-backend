@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package sessionforge.common.v1;
+
+option go_package = "sessionforge/internal/go/contracts/sessionforge/common/v1;commonv1";
+
+import "google/protobuf/timestamp.proto";
+
+message RequestContext {
+  string request_id = 1;
+  string player_id = 2;
+  string room_id = 3;
+  uint32 protocol_version = 4;
+  google.protobuf.Timestamp sent_at = 5;
+}
+
+message Position {
+  double x = 1;
+  double y = 2;
+}
+
+message PlayerRef {
+  string player_id = 1;
+}
+
+message ErrorStatus {
+  string code = 1;
+  string message = 2;
+  string request_id = 3;
+}

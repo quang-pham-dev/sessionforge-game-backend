@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package sessionforge.auth.v1;
+
+option go_package = "sessionforge/internal/go/contracts/sessionforge/auth/v1;authv1";
+
+message RegisterRequest {
+  string request_id = 1;
+  string username = 2;
+  string email = 3;
+  string password = 4;
+}
+
+message LoginRequest {
+  string request_id = 1;
+  string username = 2;
+  string password = 3;
+}
+
+message PlayerIdentity {
+  string player_id = 1;
+  string username = 2;
+  string role = 3;
+}
+
+message RegisterResponse {
+  string access_token = 1;
+  PlayerIdentity identity = 2;
+  int64 expires_at_unix = 3;
+}
+
+message LoginResponse {
+  string access_token = 1;
+  PlayerIdentity identity = 2;
+  int64 expires_at_unix = 3;
+}
+
+service IdentityService {
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  rpc Login(LoginRequest) returns (LoginResponse);
+}

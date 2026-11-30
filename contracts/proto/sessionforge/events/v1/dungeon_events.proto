@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package sessionforge.events.v1;
+
+option go_package = "sessionforge/internal/go/contracts/sessionforge/events/v1;eventsv1";
+
+import "google/protobuf/timestamp.proto";
+
+message EventEnvelope {
+  string event_id = 1;
+  string event_type = 2;
+  uint32 schema_version = 3;
+  string producer = 4;
+  string aggregate_id = 5;
+  google.protobuf.Timestamp occurred_at = 6;
+}
+
+message PlayerReward {
+  string player_id = 1;
+  uint64 experience = 2;
+  map<string, uint64> currencies = 3;
+}
+
+message DungeonCompleted {
+  EventEnvelope envelope = 1;
+  string room_id = 2;
+  string game_mode = 3;
+  repeated string player_ids = 4;
+  repeated PlayerReward rewards = 5;
+  uint64 duration_ticks = 6;
+}
+
+message DungeonFailed {
+  EventEnvelope envelope = 1;
+  string room_id = 2;
+  string game_mode = 3;
+  repeated string player_ids = 4;
+  string failure_code = 5;
+  uint64 duration_ticks = 6;
+}
