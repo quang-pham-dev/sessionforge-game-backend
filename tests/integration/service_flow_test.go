@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"testing"
+	"time"
 )
 
 func TestDistributedServiceFlow(t *testing.T) {
@@ -18,14 +19,14 @@ func TestDistributedServiceFlow(t *testing.T) {
 		baseURL = "http://127.0.0.1:8080"
 	}
 
-	first := registerPlayer(t, baseURL, "flow-player-a@example.com")
-	second := registerPlayer(t, baseURL, "flow-player-b@example.com")
+	suffix := time.Now().UnixNano()
+	first := registerPlayer(t, baseURL, fmt.Sprintf("flow-player-a-%d@example.com", suffix))
+	second := registerPlayer(t, baseURL, fmt.Sprintf("flow-player-b-%d@example.com", suffix))
 
 	firstTicket := enqueueTicket(t, baseURL, first, "request-flow-a")
 	secondTicket := enqueueTicket(t, baseURL, second, "request-flow-b")
-	if firstTicket.Status != "TICKET_STATUS_ASSIGNED" || secondTicket.Status != "TICKET_STATUS_ASSIGNED" {
-		t.Fatalf("tickets were not assigned: first=%+v second=%+v", firstTicket, secondTicket)
-	}
+	firstTicket = waitForAssignedTicket(t, baseURL, first, firstTicket)
+	secondTicket = waitForAssignedTicket(t, baseURL, second, secondTicket)
 	if firstTicket.RoomID == "" || firstTicket.SessionEndpoint == "" {
 		t.Fatalf("assignment missing room/session metadata: %+v", firstTicket)
 	}
@@ -50,6 +51,7 @@ type playerAuth struct {
 }
 
 type ticket struct {
+	TicketID        string `json:"ticket_id"`
 	Status          string `json:"status"`
 	RoomID          string `json:"room_id"`
 	SessionEndpoint string `json:"session_endpoint"`
@@ -70,6 +72,45 @@ func registerPlayer(t *testing.T, baseURL, email string) playerAuth {
 	var result playerAuth
 	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
 		t.Fatalf("decode register %s: %v", email, err)
+	}
+	return result
+}
+
+func waitForAssignedTicket(t *testing.T, baseURL string, player playerAuth, initial ticket) ticket {
+	t.Helper()
+	if initial.TicketID == "" {
+		t.Fatalf("enqueue response did not include ticket ID: %+v", initial)
+	}
+	for attempt := 0; attempt < 20; attempt++ {
+		current := getTicket(t, baseURL, player, initial.TicketID)
+		if current.Status == "TICKET_STATUS_ASSIGNED" {
+			return current
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	t.Fatalf("ticket was not assigned: %+v", initial)
+	return ticket{}
+}
+
+func getTicket(t *testing.T, baseURL string, player playerAuth, ticketID string) ticket {
+	t.Helper()
+	request, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/v1/matchmaking/tickets/%s", baseURL, ticketID), nil)
+	if err != nil {
+		t.Fatalf("get ticket request: %v", err)
+	}
+	request.Header.Set("Authorization", "Bearer "+player.Token)
+	request.Header.Set("X-Request-ID", "request-flow-status")
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatalf("get ticket: %v", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("get ticket status = %d, want 200", response.StatusCode)
+	}
+	var result ticket
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+		t.Fatalf("decode ticket status: %v", err)
 	}
 	return result
 }

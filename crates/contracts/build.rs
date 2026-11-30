@@ -12,6 +12,9 @@ fn main() {
         println!("cargo:rerun-if-changed={proto}");
     }
 
+    let protoc = protoc_bin_vendored::protoc_bin_path().expect("locate vendored protoc");
+    std::env::set_var("PROTOC", protoc);
+
     tonic_prost_build::configure()
         .include_file("sessionforge.rs")
         .build_client(true)
