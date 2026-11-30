@@ -49,6 +49,24 @@ services:
       timeout: 5s
       retries: 15
 
+  kafka-init:
+    image: apache/kafka:4.4.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        for topic in
+        sessionforge.dungeon-results.v1
+        sessionforge.dungeon-results.v1.retry
+        sessionforge.dungeon-results.v1.dlq;
+        do
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092
+        --create --if-not-exists --topic "$${topic}" --partitions 1
+        --replication-factor 1;
+        done
+
   identity:
     build:
       context: ..
