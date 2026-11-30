@@ -3,10 +3,13 @@ package main
 import (
 	"context"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"time"
 
+	"google.golang.org/grpc"
+	authv1 "sessionforge/internal/go/contracts/sessionforge/auth/v1"
 	"sessionforge/internal/go/gateway"
 	"sessionforge/internal/go/identity"
 )
@@ -24,10 +27,21 @@ func main() {
 		log.Fatal(err)
 	}
 	defer repository.Close()
-	server := gateway.NewServer(
-		identity.NewService(repository.Repository, identity.NewPasswordHasher()),
-		identity.NewTokenManager(secret, "sessionforge-identity", "sessionforge-gateway", time.Hour),
-	)
+	identityService := identity.NewService(repository.Repository, identity.NewPasswordHasher())
+	tokens := identity.NewTokenManager(secret, "sessionforge-identity", "sessionforge-gateway", time.Hour)
+	server := gateway.NewServer(identityService, tokens)
+	grpcServer := grpc.NewServer()
+	authv1.RegisterIdentityServiceServer(grpcServer, identity.NewGRPCServer(identityService, tokens))
+	grpcListener, err := net.Listen("tcp", envOrDefault("IDENTITY_GRPC_ADDR", ":7001"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	go func() {
+		log.Printf("identity gRPC service listening on %s", grpcListener.Addr())
+		if err := grpcServer.Serve(grpcListener); err != nil {
+			log.Printf("identity gRPC service stopped: %v", err)
+		}
+	}()
 	address := ":" + envOrDefault("IDENTITY_HTTP_PORT", "8081")
 	log.Printf("identity service listening on %s", address)
 	log.Fatal(http.ListenAndServe(address, server.Handler()))
