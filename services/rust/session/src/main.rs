@@ -1,3 +1,3 @@
 fn main() {
-    println!("SessionForge Rust session foundation");
+    println!("SessionForge Rust session service ready");
 }

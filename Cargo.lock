@@ -308,6 +308,10 @@ version = "0.1.0"
 [[package]]
 name = "sessionforge-session"
 version = "0.1.0"
+dependencies = [
+ "sessionforge-dungeon-mode",
+ "sessionforge-game-runtime",
+]
 
 [[package]]
 name = "syn"

@@ -3,4 +3,9 @@ name = "sessionforge-session"
 version = "0.1.0"
 edition = "2021"
 
+[lib]
+path = "src/lib.rs"
+
 [dependencies]
+sessionforge-dungeon-mode = { path = "../../../crates/dungeon-mode" }
+sessionforge-game-runtime = { path = "../../../crates/game-runtime" }
