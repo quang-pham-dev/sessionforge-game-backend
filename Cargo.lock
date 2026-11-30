@@ -999,10 +999,12 @@ dependencies = [
  "futures-util",
  "serde",
  "serde_json",
+ "sessionforge-contracts",
  "sessionforge-dungeon-mode",
  "sessionforge-game-runtime",
  "tokio",
  "tokio-tungstenite",
+ "tonic",
 ]
 
 [[package]]
