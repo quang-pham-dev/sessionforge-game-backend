@@ -300,6 +300,12 @@ version = "0.1.0"
 [[package]]
 name = "sessionforge-headless-client"
 version = "0.1.0"
+dependencies = [
+ "sessionforge-dungeon-mode",
+ "sessionforge-game-runtime",
+ "sessionforge-matchmaking",
+ "sessionforge-session",
+]
 
 [[package]]
 name = "sessionforge-matchmaking"

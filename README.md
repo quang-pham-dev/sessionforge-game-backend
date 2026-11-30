@@ -23,6 +23,23 @@ The repository is being built incrementally from the approved MVP plan. The
 first implementation milestone establishes the monorepo, contracts, local
 infrastructure, services, and headless end-to-end flow.
 
+## Local vertical slice
+
+Run the deterministic headless scenario with:
+
+```bash
+make test-e2e
+```
+
+The scenario proves a two-player register-to-room-to-result flow, reconnect
+snapshot recovery, a four-player assignment cap, and rejection without state
+mutation for an invalid movement command. The small load check runs 100 room
+transitions and must complete in under one second on the development machine.
+
+For local dependency services, use `./scripts/start-dev.sh` and clean up with
+`./scripts/stop-dev.sh`. Docker-backed readiness is an integration profile;
+the headless test itself does not require Kafka, Redis, or PostgreSQL.
+
 ## License
 
 Apache-2.0. See [`LICENSE`](LICENSE).
