@@ -40,6 +40,29 @@ For local dependency services, use `./scripts/start-dev.sh` and clean up with
 `./scripts/stop-dev.sh`. Docker-backed readiness is an integration profile;
 the headless test itself does not require Kafka, Redis, or PostgreSQL.
 
+## Runtime map
+
+| Component | Responsibility | Local port |
+| --- | --- | --- |
+| Go gateway | Authenticated HTTP edge and request correlation | `8080` |
+| Go identity | Local identity development process | `8081` |
+| Rust matchmaking | Ticket queue and room assignment | internal |
+| Rust session | Authoritative room runtime/WebSocket boundary | `9000` |
+| PostgreSQL | Identity, progression, economy, processed events | `5432` |
+| Redis | Ephemeral matchmaking state | `6379` |
+| Kafka | Versioned terminal events | `9092` |
+
+The protocol flow is `register/login -> enqueue -> assign room -> join ->
+authoritative commands -> snapshot/reconnect -> terminal event -> durable
+progression and reward application`. Contracts are versioned under
+[`contracts/proto`](contracts/proto), and terminal events use stable IDs for
+consumer deduplication.
+
+To add a new game mode, implement `GameMode` in `crates/game-runtime`, keep
+state transitions deterministic, expose a bounded snapshot, define explicit
+terminal results, then add validation and replay tests before wiring the mode
+into the session service. See [`docs/development/game-mode-guide.md`](docs/development/game-mode-guide.md).
+
 ## License
 
 Apache-2.0. See [`LICENSE`](LICENSE).

@@ -1,0 +1,21 @@
+name: Bug report
+description: Report a reproducible defect in SessionForge.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Provide a minimal reproduction and protect all secrets.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Commands, inputs, and expected versus actual behavior.
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or version
+    validations:
+      required: true

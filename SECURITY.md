@@ -1,21 +1,23 @@
 # Security Policy
 
-## Supported versions
-
-Security fixes target the default branch until a release policy is published.
-
 ## Reporting a vulnerability
 
-Do not open a public issue for an undisclosed vulnerability. Contact the
-maintainers through a private Git hosting security report or the project
-security contact configured before the first public release.
+Do not open a public issue for a vulnerability. Contact the maintainers using
+the security contact configured on the GitHub repository and include a clear
+reproduction, affected commit, impact, and a suggested mitigation if known.
 
-Include a description, affected commit or component, reproduction steps, and
-impact. Do not include real credentials or personal data.
+## Development security rules
 
-## Security baseline
-
-- Never commit secrets, tokens, passwords, or private keys.
-- Treat client input and Kafka payloads as untrusted.
-- Keep server authority for positions, damage, rewards, and outcomes.
-- Use TLS and scoped credentials outside local development.
+- Never commit `.env` files, credentials, JWT secrets, or production data.
+- Keep JWT signing secrets in environment configuration and use at least 32
+  bytes of entropy.
+- Validate all client commands on the authoritative session loop.
+- Use parameterized SQL and apply processed-event deduplication in the same
+  transaction as progression and reward updates.
+- Treat reconnect tokens as bearer credentials and rotate or expire them in a
+  production adapter.
+- Keep public error responses generic and put diagnostic detail in protected
+  structured logs.
+- Treat client input and Kafka payloads as untrusted, keep server authority for
+  positions, damage, rewards, and outcomes, and use TLS with scoped credentials
+  outside local development.

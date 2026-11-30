@@ -1,20 +1,24 @@
 # Contributing to SessionForge
 
-Read [`AGENTS.md`](AGENTS.md), [`docs/prd.md`](docs/prd.md), and the relevant
-architecture and API documentation before making a change.
+Thank you for contributing. Read the [PRD](docs/prd.md), architecture docs,
+and `AGENTS.md` before changing service boundaries.
 
-## Workflow
+## Development workflow
 
-1. Open or update an issue describing the problem or capability.
-2. Explore the current repository and identify the owning service and data boundary.
-3. Update the implementation plan when the change spans services or contracts.
-4. Write a failing test before production behavior code.
-5. Keep changes focused and update documentation in the same change.
-6. Run formatting, tests, linting, contract generation, and security checks.
-7. Use an ADR for a new service boundary, protocol, persistence, or operational decision.
+1. Start from a focused issue and update the relevant English documentation or
+   ADR when a boundary changes.
+2. Write a failing test before production code for behavior changes.
+3. Keep Go and Rust services contract-first; do not share database ownership
+   across services.
+4. Run `make check-foundation`, `make test`, and `make test-e2e` when the
+   environment supports them. Use the narrowest relevant checks while
+   iterating and report any environment-dependent check explicitly.
+5. Keep commits focused, generated protobuf output reproducible, and secrets
+   out of commits.
 
 ## Pull requests
 
-Pull requests should explain the behavior change, affected contracts, tests
-run, infrastructure requirements, and known verification limits. Do not include
-secrets, local logs, generated build output, or unrelated formatting changes.
+Explain the behavior change, affected contracts, tests run, infrastructure
+requirements, and known verification limits. New protocol fields require
+compatibility notes and a versioning decision. Do not include secrets, local
+logs, generated build output, or unrelated formatting changes.

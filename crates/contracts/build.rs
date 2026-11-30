@@ -14,5 +14,7 @@ fn main() {
 
     let mut config = prost_build::Config::new();
     config.include_file("sessionforge.rs");
-    config.compile_protos(&protos, &[proto_root]).expect("compile protobuf contracts");
+    config
+        .compile_protos(&protos, &[proto_root])
+        .expect("compile protobuf contracts");
 }
