@@ -26,6 +26,33 @@ func TestProcessorAppliesDuplicateDeliveryExactlyOnce(t *testing.T) {
 	}
 }
 
+func TestProcessorAppliesRoomRewardsToEachPlayerExactlyOnce(t *testing.T) {
+	store := NewMemoryResultStore()
+	processor := NewProcessor(store, NewMemoryDeadLetterQueue())
+	event := TerminalEvent{
+		EventID:   "room-1:terminal:v1",
+		EventType: "dungeon.completed.v1",
+		Version:   1,
+		RoomID:    "room-1",
+		Rewards: []PlayerReward{
+			{PlayerID: "player-1", XP: 25, RewardPoints: 100},
+			{PlayerID: "player-2", XP: 25, RewardPoints: 100},
+		},
+	}
+
+	if err := processor.Handle(context.Background(), event); err != nil {
+		t.Fatalf("first delivery: %v", err)
+	}
+	if err := processor.Handle(context.Background(), event); err != nil {
+		t.Fatalf("duplicate delivery: %v", err)
+	}
+	for _, playerID := range []string{"player-1", "player-2"} {
+		if account := store.Account(playerID); account.XP != 25 || account.RewardPoints != 100 || account.AppliedEvents != 1 {
+			t.Fatalf("account[%s] = %+v, want one application", playerID, account)
+		}
+	}
+}
+
 func TestProcessorRestartSemanticsUsePersistedProcessedEventIDs(t *testing.T) {
 	store := NewMemoryResultStore()
 	first := NewProcessor(store, NewMemoryDeadLetterQueue())

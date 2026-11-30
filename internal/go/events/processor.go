@@ -12,16 +12,25 @@ var (
 )
 
 type TerminalEvent struct {
-	EventID      string `json:"event_id"`
-	EventType    string `json:"event_type"`
-	Version      int    `json:"version"`
+	EventID      string         `json:"event_id"`
+	EventType    string         `json:"event_type"`
+	Version      int            `json:"version"`
+	RoomID       string         `json:"room_id,omitempty"`
+	PlayerID     string         `json:"player_id"`
+	PlayerIDs    []string       `json:"player_ids,omitempty"`
+	XP           int64          `json:"xp"`
+	RewardPoints int64          `json:"reward_points"`
+	Rewards      []PlayerReward `json:"rewards,omitempty"`
+}
+
+type PlayerReward struct {
 	PlayerID     string `json:"player_id"`
 	XP           int64  `json:"xp"`
 	RewardPoints int64  `json:"reward_points"`
 }
 
 func (e TerminalEvent) Validate() error {
-	if e.EventID == "" || e.PlayerID == "" || e.Version != 1 {
+	if e.EventID == "" || e.Version != 1 {
 		return ErrMalformedEvent
 	}
 	if e.EventType != "dungeon.completed.v1" && e.EventType != "dungeon.failed.v1" {
@@ -30,7 +39,33 @@ func (e TerminalEvent) Validate() error {
 	if e.XP < 0 || e.RewardPoints < 0 {
 		return ErrMalformedEvent
 	}
+	rewards, err := e.rewardsForPlayers()
+	if err != nil {
+		return err
+	}
+	for _, reward := range rewards {
+		if reward.PlayerID == "" || reward.XP < 0 || reward.RewardPoints < 0 {
+			return ErrMalformedEvent
+		}
+	}
 	return nil
+}
+
+func (e TerminalEvent) rewardsForPlayers() ([]PlayerReward, error) {
+	if len(e.Rewards) > 0 {
+		return append([]PlayerReward(nil), e.Rewards...), nil
+	}
+	if e.PlayerID != "" {
+		return []PlayerReward{{PlayerID: e.PlayerID, XP: e.XP, RewardPoints: e.RewardPoints}}, nil
+	}
+	if len(e.PlayerIDs) == 0 {
+		return nil, ErrMalformedEvent
+	}
+	rewards := make([]PlayerReward, 0, len(e.PlayerIDs))
+	for _, playerID := range e.PlayerIDs {
+		rewards = append(rewards, PlayerReward{PlayerID: playerID, XP: e.XP, RewardPoints: e.RewardPoints})
+	}
+	return rewards, nil
 }
 
 type Account struct {
@@ -101,11 +136,17 @@ func (s *memoryResultStore) Apply(_ context.Context, event TerminalEvent) error 
 	if _, exists := s.processed[event.EventID]; exists {
 		return nil
 	}
-	account := s.accounts[event.PlayerID]
-	account.XP += event.XP
-	account.RewardPoints += event.RewardPoints
-	account.AppliedEvents++
-	s.accounts[event.PlayerID] = account
+	rewards, err := event.rewardsForPlayers()
+	if err != nil {
+		return err
+	}
+	for _, reward := range rewards {
+		account := s.accounts[reward.PlayerID]
+		account.XP += reward.XP
+		account.RewardPoints += reward.RewardPoints
+		account.AppliedEvents++
+		s.accounts[reward.PlayerID] = account
+	}
 	s.processed[event.EventID] = struct{}{}
 	return nil
 }

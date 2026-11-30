@@ -24,10 +24,14 @@ func (s *PostgresResultStore) Apply(ctx context.Context, event TerminalEvent) er
 		}
 	}()
 
+	rewards, err := event.rewardsForPlayers()
+	if err != nil {
+		return errors.Join(ErrTransactionFailed, err)
+	}
 	result, err := tx.ExecContext(ctx, `
 		INSERT INTO processed_game_events (event_id, event_type, player_id)
 		VALUES ($1, $2, $3)
-		ON CONFLICT (event_id) DO NOTHING`, event.EventID, event.EventType, event.PlayerID)
+		ON CONFLICT (event_id) DO NOTHING`, event.EventID, event.EventType, rewards[0].PlayerID)
 	if err != nil {
 		return errors.Join(ErrTransactionFailed, err)
 	}
@@ -43,22 +47,24 @@ func (s *PostgresResultStore) Apply(ctx context.Context, event TerminalEvent) er
 		return nil
 	}
 
-	_, err = tx.ExecContext(ctx, `
-		INSERT INTO player_progression (player_id, xp, level)
-		VALUES ($1, $2, 1)
-		ON CONFLICT (player_id) DO UPDATE SET xp = player_progression.xp + EXCLUDED.xp,
-		level = FLOOR((player_progression.xp + EXCLUDED.xp) / 100) + 1,
-		updated_at = NOW()`, event.PlayerID, event.XP)
-	if err != nil {
-		return errors.Join(ErrTransactionFailed, err)
-	}
-	_, err = tx.ExecContext(ctx, `
-		INSERT INTO player_wallets (player_id, reward_points)
-		VALUES ($1, $2)
-		ON CONFLICT (player_id) DO UPDATE SET reward_points = player_wallets.reward_points + EXCLUDED.reward_points,
-		updated_at = NOW()`, event.PlayerID, event.RewardPoints)
-	if err != nil {
-		return errors.Join(ErrTransactionFailed, err)
+	for _, reward := range rewards {
+		_, err = tx.ExecContext(ctx, `
+			INSERT INTO player_progression (player_id, xp, level)
+			VALUES ($1, $2, 1)
+			ON CONFLICT (player_id) DO UPDATE SET xp = player_progression.xp + EXCLUDED.xp,
+			level = FLOOR((player_progression.xp + EXCLUDED.xp) / 100) + 1,
+			updated_at = NOW()`, reward.PlayerID, reward.XP)
+		if err != nil {
+			return errors.Join(ErrTransactionFailed, err)
+		}
+		_, err = tx.ExecContext(ctx, `
+			INSERT INTO player_wallets (player_id, reward_points)
+			VALUES ($1, $2)
+			ON CONFLICT (player_id) DO UPDATE SET reward_points = player_wallets.reward_points + EXCLUDED.reward_points,
+			updated_at = NOW()`, reward.PlayerID, reward.RewardPoints)
+		if err != nil {
+			return errors.Join(ErrTransactionFailed, err)
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return errors.Join(ErrTransactionFailed, err)
