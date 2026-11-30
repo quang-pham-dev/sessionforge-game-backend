@@ -7,3 +7,4 @@ edition = "2021"
 path = "src/lib.rs"
 
 [dependencies]
+redis = { version = "1.8.3", default-features = false }

@@ -1,7 +1,11 @@
 use std::sync::Arc;
 use std::thread;
 
-use sessionforge_matchmaking::{Assignment, FakeRedisStore, Matchmaking, TicketStatus};
+use std::time::Duration;
+
+use sessionforge_matchmaking::{
+    Assignment, FakeRedisStore, MatchError, Matchmaking, RedisStore, StoreError, TicketStatus,
+};
 
 fn service() -> Matchmaking<FakeRedisStore> {
     Matchmaking::new(FakeRedisStore::default())
@@ -79,6 +83,33 @@ fn assignment_has_stable_room_metadata() {
         Some(TicketStatus::Assigned {
             room_id: "room-1".into()
         })
+    );
+}
+
+#[derive(Clone)]
+struct FailingRedisStore;
+
+impl RedisStore for FailingRedisStore {
+    fn set(&self, _key: String, _value: String, _ttl: Duration) {}
+
+    fn get(&self, _key: &str) -> Option<String> {
+        None
+    }
+
+    fn delete(&self, _key: &str) {}
+
+    fn try_get(&self, _key: &str) -> Result<Option<String>, StoreError> {
+        Err(StoreError("redis unavailable".into()))
+    }
+}
+
+#[test]
+fn redis_failure_is_reported_to_callers() {
+    let service = Matchmaking::new(FailingRedisStore);
+
+    assert_eq!(
+        service.enqueue("player-a", "request-1"),
+        Err(MatchError::StoreUnavailable("redis unavailable".into()))
     );
 }
 

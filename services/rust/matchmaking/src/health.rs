@@ -3,6 +3,12 @@ pub struct HealthStatus {
     pub redis: bool,
 }
 
+pub fn check<S: crate::RedisStore>(store: &S) -> HealthStatus {
+    HealthStatus {
+        redis: store.ping().is_ok(),
+    }
+}
+
 impl HealthStatus {
     pub fn live() -> Self {
         Self { redis: true }
