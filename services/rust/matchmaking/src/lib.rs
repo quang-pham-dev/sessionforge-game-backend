@@ -4,6 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+pub mod grpc;
 pub mod health;
 pub mod redis_store;
 
@@ -201,8 +202,15 @@ impl<S: RedisStore> Matchmaking<S> {
         let Some(ticket_id) = state.player_tickets.remove(player_id) else {
             return Ok(false);
         };
+        let ticket = state.tickets.get(&ticket_id).cloned();
         state.queue.retain(|id| id != &ticket_id);
         state.tickets.remove(&ticket_id);
+        if let Some(ticket) = ticket {
+            let _ = self.store.try_delete(&format!(
+                "request:{}:{}",
+                ticket.player_id, ticket.request_id
+            ));
+        }
         self.store
             .try_delete(&format!("ticket:{ticket_id}"))
             .map_err(|error| MatchError::StoreUnavailable(error.0.clone()))?;
@@ -210,6 +218,37 @@ impl<S: RedisStore> Matchmaking<S> {
             .remove_if_value(&format!("player:{player_id}"), &ticket_id)
             .map_err(|error| MatchError::StoreUnavailable(error.0.clone()))?;
         Ok(true)
+    }
+
+    pub fn ticket(&self, ticket_id: &str) -> Result<MatchTicket, MatchError> {
+        let state = self.state.lock().unwrap();
+        let ticket = state
+            .tickets
+            .get(ticket_id)
+            .cloned()
+            .ok_or(MatchError::NotFound)?;
+        drop(state);
+        if self
+            .store
+            .try_get(&format!("ticket:{ticket_id}"))
+            .map_err(|error| MatchError::StoreUnavailable(error.0))?
+            .is_none()
+        {
+            return Err(MatchError::Expired);
+        }
+        Ok(ticket)
+    }
+
+    pub fn cancel_ticket(&self, ticket_id: &str) -> Result<bool, MatchError> {
+        let player_id = {
+            let state = self.state.lock().unwrap();
+            state
+                .tickets
+                .get(ticket_id)
+                .map(|ticket| ticket.player_id.clone())
+                .ok_or(MatchError::NotFound)?
+        };
+        self.cancel(&player_id)
     }
 
     pub fn status(&self, player_id: &str) -> Option<TicketStatus> {

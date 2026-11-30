@@ -12,9 +12,10 @@ fn main() {
         println!("cargo:rerun-if-changed={proto}");
     }
 
-    let mut config = prost_build::Config::new();
-    config.include_file("sessionforge.rs");
-    config
+    tonic_prost_build::configure()
+        .include_file("sessionforge.rs")
+        .build_client(true)
+        .build_server(true)
         .compile_protos(&protos, &[proto_root])
         .expect("compile protobuf contracts");
 }
