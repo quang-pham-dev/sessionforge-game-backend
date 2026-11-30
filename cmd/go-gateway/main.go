@@ -7,25 +7,24 @@ import (
 	"os"
 	"time"
 
+	"sessionforge/internal/go/clients"
 	"sessionforge/internal/go/gateway"
 	"sessionforge/internal/go/identity"
 )
 
 func main() {
-	if err := identity.ValidateStorageMode(); err != nil {
-		log.Fatal(err)
-	}
 	secret := os.Getenv("SESSIONFORGE_JWT_SECRET")
 	if len(secret) < 32 {
 		log.Fatal("SESSIONFORGE_JWT_SECRET must be at least 32 bytes")
 	}
-	repository, err := identity.RepositoryFromEnv(context.Background())
+	serviceConfig := clients.ServiceConfigFromEnv()
+	identityClient, err := clients.DialIdentity(context.Background(), serviceConfig.IdentityAddress, serviceConfig.CallTimeout)
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer repository.Close()
+	defer identityClient.Close()
 	server := gateway.NewServer(
-		identity.NewService(repository.Repository, identity.NewPasswordHasher()),
+		clients.NewIdentityProvider(identityClient),
 		identity.NewTokenManager(secret, "sessionforge-identity", "sessionforge-gateway", time.Hour),
 	)
 	log.Fatal(http.ListenAndServe(":8080", server.Handler()))

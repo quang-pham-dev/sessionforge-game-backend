@@ -12,11 +12,16 @@ import (
 )
 
 type Server struct {
-	identity *identity.Service
+	identity credentialService
 	tokens   *identity.TokenManager
 }
 
-func NewServer(identityService *identity.Service, tokens *identity.TokenManager) *Server {
+type credentialService interface {
+	Register(context.Context, string, string) (identity.Identity, error)
+	Login(context.Context, string, string) (identity.Identity, error)
+}
+
+func NewServer(identityService credentialService, tokens *identity.TokenManager) *Server {
 	return &Server{identity: identityService, tokens: tokens}
 }
 
