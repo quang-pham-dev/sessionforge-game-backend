@@ -1,3 +1,3 @@
 fn main() {
-    println!("SessionForge Rust matchmaking foundation");
+    println!("SessionForge Rust matchmaking service ready");
 }
