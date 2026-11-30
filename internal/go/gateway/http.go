@@ -8,12 +8,18 @@ import (
 	"strings"
 	"time"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	matchmakingv1 "sessionforge/internal/go/contracts/sessionforge/matchmaking/v1"
+	sessionv1 "sessionforge/internal/go/contracts/sessionforge/session/v1"
 	"sessionforge/internal/go/identity"
 )
 
 type Server struct {
-	identity credentialService
-	tokens   *identity.TokenManager
+	identity    credentialService
+	tokens      *identity.TokenManager
+	matchmaking matchmakingService
+	session     sessionService
 }
 
 type credentialService interface {
@@ -25,11 +31,39 @@ func NewServer(identityService credentialService, tokens *identity.TokenManager)
 	return &Server{identity: identityService, tokens: tokens}
 }
 
+type matchmakingService interface {
+	Enqueue(context.Context, string, string, string) (*matchmakingv1.EnqueueResponse, error)
+	GetTicket(context.Context, string, string, string) (*matchmakingv1.GetTicketResponse, error)
+	CancelTicket(context.Context, string, string, string) (*matchmakingv1.CancelTicketResponse, error)
+}
+
+type sessionService interface {
+	GetSessionInfo(context.Context, string, string, string) (*sessionv1.GetSessionInfoResponse, error)
+}
+
+func NewDistributedServer(
+	identityService credentialService,
+	tokens *identity.TokenManager,
+	matchmakingClient matchmakingService,
+	sessionClient sessionService,
+) *Server {
+	return &Server{
+		identity:    identityService,
+		tokens:      tokens,
+		matchmaking: matchmakingClient,
+		session:     sessionClient,
+	}
+}
+
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/auth/register", s.register)
 	mux.HandleFunc("POST /api/v1/auth/login", s.login)
 	mux.Handle("GET /api/v1/auth/me", s.requireAuth(http.HandlerFunc(s.me)))
+	mux.Handle("POST /api/v1/matchmaking/tickets", s.requireAuth(http.HandlerFunc(s.enqueueTicket)))
+	mux.Handle("GET /api/v1/matchmaking/tickets/{ticketID}", s.requireAuth(http.HandlerFunc(s.getTicket)))
+	mux.Handle("DELETE /api/v1/matchmaking/tickets/{ticketID}", s.requireAuth(http.HandlerFunc(s.cancelTicket)))
+	mux.Handle("GET /api/v1/sessions/{roomID}", s.requireAuth(http.HandlerFunc(s.getSessionInfo)))
 	return requestID(mux)
 }
 
@@ -43,6 +77,19 @@ type authResponse struct {
 	TokenType   string `json:"token_type"`
 	PlayerID    string `json:"player_id"`
 	Role        string `json:"role"`
+}
+
+type matchmakingRequest struct {
+	GameMode string `json:"game_mode"`
+}
+
+type ticketResponse struct {
+	TicketID        string `json:"ticket_id"`
+	PlayerID        string `json:"player_id"`
+	GameMode        string `json:"game_mode"`
+	Status          string `json:"status"`
+	RoomID          string `json:"room_id,omitempty"`
+	SessionEndpoint string `json:"session_endpoint,omitempty"`
 }
 
 func (s *Server) register(w http.ResponseWriter, r *http.Request) {
@@ -96,6 +143,103 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	claims, _ := claimsFromContext(r.Context())
 	writeJSON(w, http.StatusOK, map[string]any{"player_id": claims.Subject, "role": claims.Role})
+}
+
+func (s *Server) enqueueTicket(w http.ResponseWriter, r *http.Request) {
+	if s.matchmaking == nil {
+		writeError(w, http.StatusServiceUnavailable, "matchmaking service unavailable")
+		return
+	}
+	var input matchmakingRequest
+	if !decodeJSON(w, r, &input) {
+		return
+	}
+	claims, _ := claimsFromContext(r.Context())
+	response, err := s.matchmaking.Enqueue(r.Context(), r.Header.Get("X-Request-ID"), claims.Subject, input.GameMode)
+	if err != nil {
+		writeDownstreamError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, toTicketResponse(response.GetTicket()))
+}
+
+func (s *Server) getTicket(w http.ResponseWriter, r *http.Request) {
+	if s.matchmaking == nil {
+		writeError(w, http.StatusServiceUnavailable, "matchmaking service unavailable")
+		return
+	}
+	claims, _ := claimsFromContext(r.Context())
+	response, err := s.matchmaking.GetTicket(r.Context(), r.Header.Get("X-Request-ID"), claims.Subject, r.PathValue("ticketID"))
+	if err != nil {
+		writeDownstreamError(w, err)
+		return
+	}
+	if response.GetTicket() == nil {
+		writeError(w, http.StatusNotFound, "ticket not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, toTicketResponse(response.GetTicket()))
+}
+
+func (s *Server) cancelTicket(w http.ResponseWriter, r *http.Request) {
+	if s.matchmaking == nil {
+		writeError(w, http.StatusServiceUnavailable, "matchmaking service unavailable")
+		return
+	}
+	claims, _ := claimsFromContext(r.Context())
+	response, err := s.matchmaking.CancelTicket(r.Context(), r.Header.Get("X-Request-ID"), claims.Subject, r.PathValue("ticketID"))
+	if err != nil {
+		writeDownstreamError(w, err)
+		return
+	}
+	if response.GetTicket() == nil {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	writeJSON(w, http.StatusOK, toTicketResponse(response.GetTicket()))
+}
+
+func (s *Server) getSessionInfo(w http.ResponseWriter, r *http.Request) {
+	if s.session == nil {
+		writeError(w, http.StatusServiceUnavailable, "session service unavailable")
+		return
+	}
+	claims, _ := claimsFromContext(r.Context())
+	response, err := s.session.GetSessionInfo(r.Context(), r.Header.Get("X-Request-ID"), claims.Subject, r.PathValue("roomID"))
+	if err != nil {
+		writeDownstreamError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, response)
+}
+
+func toTicketResponse(ticket *matchmakingv1.MatchTicket) ticketResponse {
+	if ticket == nil {
+		return ticketResponse{}
+	}
+	return ticketResponse{
+		TicketID:        ticket.GetTicketId(),
+		PlayerID:        ticket.GetPlayerId(),
+		GameMode:        ticket.GetGameMode(),
+		Status:          ticket.GetStatus().String(),
+		RoomID:          ticket.GetRoomId(),
+		SessionEndpoint: ticket.GetSessionEndpoint(),
+	}
+}
+
+func writeDownstreamError(w http.ResponseWriter, err error) {
+	switch status.Code(err) {
+	case codes.InvalidArgument:
+		writeError(w, http.StatusBadRequest, "invalid matchmaking request")
+	case codes.AlreadyExists:
+		writeError(w, http.StatusConflict, "active matchmaking ticket already exists")
+	case codes.NotFound:
+		writeError(w, http.StatusNotFound, "ticket not found")
+	case codes.Unavailable, codes.DeadlineExceeded:
+		writeError(w, http.StatusServiceUnavailable, "downstream service unavailable")
+	default:
+		writeError(w, http.StatusBadGateway, "downstream service failed")
+	}
 }
 
 func (s *Server) requireAuth(next http.Handler) http.Handler {
