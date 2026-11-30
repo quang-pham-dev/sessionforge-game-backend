@@ -39,6 +39,8 @@ impl MatchmakingService for MatchmakingGrpcService {
             .matchmaking
             .enqueue(&player_id, &request_id)
             .map_err(map_error)?;
+        let _ = self.matchmaking.assign_next();
+        let ticket = self.matchmaking.ticket(&ticket.ticket_id).unwrap_or(ticket);
         Ok(Response::new(EnqueueResponse {
             ticket: Some(to_proto(ticket)),
         }))
