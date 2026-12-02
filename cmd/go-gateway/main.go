@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"sessionforge/internal/go/clients"
@@ -13,6 +16,8 @@ import (
 )
 
 func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 	secret := os.Getenv("SESSIONFORGE_JWT_SECRET")
 	if len(secret) < 32 {
 		log.Fatal("SESSIONFORGE_JWT_SECRET must be at least 32 bytes")
@@ -39,5 +44,16 @@ func main() {
 		matchmakingClient,
 		sessionClient,
 	)
-	log.Fatal(http.ListenAndServe(":8080", server.Handler()))
+	httpServer := &http.Server{Addr: ":8080", Handler: server.Handler()}
+	go func() {
+		<-ctx.Done()
+		shutdownContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := httpServer.Shutdown(shutdownContext); err != nil {
+			log.Printf("gateway HTTP graceful shutdown failed: %v", err)
+		}
+	}()
+	if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
 }

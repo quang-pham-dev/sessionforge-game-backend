@@ -8,12 +8,22 @@
 
 ## Procedure
 
-1. Run `make infra-up`.
+1. Run `./scripts/start-dev.sh` to build and start the complete Compose stack.
 2. Run `make readiness` and confirm PostgreSQL, Redis, and Kafka are ready.
 3. Run migrations and contract generation.
-4. Start gateway, platform services, matchmaking, and session services.
-5. Run the headless client scenario.
-6. Run `make infra-down` after the test.
+4. Run the readiness and Docker-backed co-op integration profiles.
+5. Run the deterministic headless client scenario with `make test-e2e`.
+6. Run `./scripts/stop-dev.sh` after the test.
+
+The Docker-backed co-op profile uses the host-published session endpoint at
+`ws://127.0.0.1:9000` and verifies registration, matchmaking, WebSocket auth
+and join, reconnect snapshot recovery, invalid-command rejection, terminal
+completion, and durable rewards for both players.
+
+Use `make test-e2e-docker` to run the reproducible Docker-backed readiness and
+co-op profiles followed by the deterministic headless checks. The script
+stops the Compose stack on exit unless `SESSIONFORGE_DOCKER_E2E_KEEP_STACK=1`
+is set.
 
 ## Kafka result-flow verification
 

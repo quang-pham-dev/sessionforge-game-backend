@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/segmentio/kafka-go"
+	"sessionforge/internal/go/observability"
 )
 
 type KafkaDeadLetterQueue struct {
@@ -40,6 +41,7 @@ type KafkaBus struct {
 	writeTimeout time.Duration
 	mu           sync.Mutex
 	writers      map[string]*kafka.Writer
+	metrics      *observability.Metrics
 }
 
 func NewKafkaBus(brokers []string, writeTimeout time.Duration) (*KafkaBus, error) {
@@ -53,8 +55,11 @@ func NewKafkaBus(brokers []string, writeTimeout time.Duration) (*KafkaBus, error
 		brokers:      append([]string(nil), brokers...),
 		writeTimeout: writeTimeout,
 		writers:      make(map[string]*kafka.Writer),
+		metrics:      observability.NewMetrics(),
 	}, nil
 }
+
+func (b *KafkaBus) Metrics() *observability.Metrics { return b.metrics }
 
 func (b *KafkaBus) Publish(ctx context.Context, topic string, payload []byte) error {
 	if topic == "" {
@@ -63,7 +68,11 @@ func (b *KafkaBus) Publish(ctx context.Context, topic string, payload []byte) er
 	writer := b.writer(topic)
 	writeCtx, cancel := context.WithTimeout(ctx, b.writeTimeout)
 	defer cancel()
-	return writer.WriteMessages(writeCtx, kafka.Message{Value: append([]byte(nil), payload...)})
+	if err := writer.WriteMessages(writeCtx, kafka.Message{Value: append([]byte(nil), payload...)}); err != nil {
+		b.metrics.IncDependencyErrors()
+		return err
+	}
+	return nil
 }
 
 func (b *KafkaBus) Consume(ctx context.Context, config ConsumerConfig, handler func(context.Context, []byte) error) error {
@@ -100,13 +109,22 @@ func (b *KafkaBus) Consume(ctx context.Context, config ConsumerConfig, handler f
 			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.EOF) {
 				return nil
 			}
+			b.metrics.IncDependencyErrors()
 			return fmt.Errorf("fetch Kafka message: %w", err)
+		}
+		if !message.Time.IsZero() && time.Since(message.Time) > 0 {
+			b.metrics.ObserveEventLag(time.Since(message.Time))
 		}
 
 		if err := b.handleMessage(ctx, config, message, handler); err != nil {
+			b.metrics.IncDependencyErrors()
 			return err
 		}
 		if err := reader.CommitMessages(ctx, message); err != nil {
+			if errors.Is(ctx.Err(), context.Canceled) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				return nil
+			}
+			b.metrics.IncDependencyErrors()
 			return fmt.Errorf("commit Kafka message: %w", err)
 		}
 	}
@@ -137,6 +155,7 @@ func (b *KafkaBus) handleMessage(ctx context.Context, config ConsumerConfig, mes
 		deadLetterTopic = DungeonResultsDLQTopic
 	}
 	if err := b.publishWithMetadata(ctx, deadLetterTopic, message, lastErr); err != nil {
+		b.metrics.IncDependencyErrors()
 		return fmt.Errorf("publish Kafka dead letter: %w (original error: %v)", err, lastErr)
 	}
 	return nil

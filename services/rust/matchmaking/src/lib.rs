@@ -6,6 +6,7 @@ use std::{
 
 pub mod grpc;
 pub mod health;
+pub mod observability;
 pub mod redis_store;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,6 +106,7 @@ impl RedisStore for FakeRedisStore {
 pub struct Matchmaking<S: RedisStore> {
     store: S,
     state: Mutex<QueueState>,
+    metrics: Arc<observability::ServiceMetrics>,
 }
 
 #[derive(Default)]
@@ -118,9 +120,14 @@ struct QueueState {
 
 impl<S: RedisStore> Matchmaking<S> {
     pub fn new(store: S) -> Self {
+        Self::new_with_metrics(store, Arc::new(observability::ServiceMetrics::default()))
+    }
+
+    pub fn new_with_metrics(store: S, metrics: Arc<observability::ServiceMetrics>) -> Self {
         Self {
             store,
             state: Mutex::new(QueueState::default()),
+            metrics,
         }
     }
 
@@ -191,6 +198,7 @@ impl<S: RedisStore> Matchmaking<S> {
             .player_tickets
             .insert(player_id.to_owned(), ticket_id.clone());
         state.queue.push(ticket_id.clone());
+        self.metrics.set_queue_depth(state.queue.len());
         self.store
             .try_set(format!("ticket:{ticket_id}"), ticket_id.clone(), ttl)
             .map_err(|error| MatchError::StoreUnavailable(error.0.clone()))?;
@@ -204,6 +212,7 @@ impl<S: RedisStore> Matchmaking<S> {
         };
         let ticket = state.tickets.get(&ticket_id).cloned();
         state.queue.retain(|id| id != &ticket_id);
+        self.metrics.set_queue_depth(state.queue.len());
         state.tickets.remove(&ticket_id);
         if let Some(ticket) = ticket {
             let _ = self.store.try_delete(&format!(
@@ -284,6 +293,8 @@ impl<S: RedisStore> Matchmaking<S> {
         }
         let assignment_size = state.queue.len().min(4);
         let ticket_ids = state.queue.drain(..assignment_size).collect::<Vec<_>>();
+        self.metrics.set_queue_depth(state.queue.len());
+        let started = Instant::now();
         state.next_room += 1;
         let room_id = format!("room-{}", state.next_room);
         let players = ticket_ids
@@ -297,6 +308,8 @@ impl<S: RedisStore> Matchmaking<S> {
                 })
             })
             .collect();
+        self.metrics
+            .observe_assignment_latency(started.elapsed().as_millis() as u64);
         Ok(Assignment {
             room_id,
             session_endpoint: "ws://sessionforge-session:9000".into(),

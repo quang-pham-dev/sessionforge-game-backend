@@ -35,7 +35,26 @@ message LoginResponse {
   int64 expires_at_unix = 3;
 }
 
+message ValidateTokenRequest {
+  string request_id = 1;
+  string access_token = 2;
+}
+
+message ValidateTokenResponse {
+  PlayerIdentity identity = 1;
+  int64 expires_at_unix = 2;
+}
+
+message RevokeTokenRequest {
+  string request_id = 1;
+  string access_token = 2;
+}
+
+message RevokeTokenResponse {}
+
 service IdentityService {
   rpc Register(RegisterRequest) returns (RegisterResponse);
   rpc Login(LoginRequest) returns (LoginResponse);
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
+  rpc RevokeToken(RevokeTokenRequest) returns (RevokeTokenResponse);
 }

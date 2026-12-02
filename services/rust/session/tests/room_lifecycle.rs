@@ -51,6 +51,23 @@ fn room_uses_the_declared_member_ids_for_authoritative_commands() {
 }
 
 #[test]
+fn empty_room_binds_authoritative_game_to_runtime_members() {
+    let mut room = Room::empty("room-runtime");
+    room.join("identity-player-a").unwrap();
+    room.join("identity-player-b").unwrap();
+
+    room.apply(ClientCommand::Attack {
+        player_id: "identity-player-a".into(),
+        sequence: 0,
+        enemy_id: 1,
+        damage: 100,
+    })
+    .unwrap();
+
+    assert!(room.take_terminal_result().is_some());
+}
+
+#[test]
 fn terminal_result_is_emitted_once_and_room_closes() {
     let mut room = room();
     room.apply(ClientCommand::Attack {

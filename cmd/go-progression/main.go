@@ -10,6 +10,7 @@ import (
 
 	"sessionforge/internal/go/database"
 	"sessionforge/internal/go/events"
+	"sessionforge/internal/go/health"
 )
 
 func main() {
@@ -34,8 +35,20 @@ func main() {
 		log.Fatal(err)
 	}
 	defer bus.Close()
+	go func() {
+		if err := health.ServeWithMetrics(ctx, envOrDefault("PROGRESSION_HTTP_ADDR", ":8084"), bus.Metrics()); err != nil && ctx.Err() == nil {
+			log.Printf("progression health server stopped: %v", err)
+		}
+	}()
 	log.Printf("SessionForge progression consumer listening on %s", events.DungeonResultsTopic)
 	if err := events.RunResultConsumer(ctx, db, bus, events.ResultConsumerGroup); err != nil && ctx.Err() == nil {
 		log.Fatal(err)
 	}
+}
+
+func envOrDefault(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
 }

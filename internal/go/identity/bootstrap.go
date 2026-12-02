@@ -9,13 +9,14 @@ import (
 )
 
 type RepositoryHandle struct {
-	Repository Repository
-	Close      func() error
+	Repository  Repository
+	Revocations RevocationStore
+	Close       func() error
 }
 
 func RepositoryFromEnv(ctx context.Context) (RepositoryHandle, error) {
 	if os.Getenv("IDENTITY_STORAGE") == "memory" {
-		return RepositoryHandle{Repository: NewMemoryRepository(), Close: func() error { return nil }}, nil
+		return RepositoryHandle{Repository: NewMemoryRepository(), Revocations: NewMemoryRevocationStore(), Close: func() error { return nil }}, nil
 	}
 	config, err := database.ConfigFromEnv()
 	if err != nil {
@@ -29,7 +30,7 @@ func RepositoryFromEnv(ctx context.Context) (RepositoryHandle, error) {
 		_ = db.Close()
 		return RepositoryHandle{}, err
 	}
-	return RepositoryHandle{Repository: NewPostgresRepository(db), Close: db.Close}, nil
+	return RepositoryHandle{Repository: NewPostgresRepository(db), Revocations: NewPostgresRevocationStore(db), Close: db.Close}, nil
 }
 
 func ValidateStorageMode() error {

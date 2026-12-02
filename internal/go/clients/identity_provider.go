@@ -37,3 +37,11 @@ func (p *IdentityProvider) Login(ctx context.Context, email, password string) (i
 		Role:  response.GetIdentity().GetRole(),
 	}, nil
 }
+
+func (p *IdentityProvider) ValidateToken(ctx context.Context, requestID, token string) (identity.TokenClaims, error) {
+	return p.client.ValidateToken(ctx, requestID, token)
+}
+
+func (p *IdentityProvider) RevokeToken(ctx context.Context, requestID, token string) error {
+	return p.client.RevokeToken(ctx, requestID, token)
+}

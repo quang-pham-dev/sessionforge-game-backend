@@ -14,6 +14,9 @@ test:
 test-e2e:
 	./scripts/test-e2e.sh
 
+test-e2e-docker:
+	SESSIONFORGE_DOCKER_E2E=1 ./scripts/test-e2e.sh
+
 infra-up:
 	docker compose --env-file .env -f deployments/docker-compose.yml up -d
 

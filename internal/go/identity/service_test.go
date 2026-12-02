@@ -52,6 +52,51 @@ func TestTokenManagerRejectsExpiredTokens(t *testing.T) {
 	}
 }
 
+func TestTokenManagerRevokesTokens(t *testing.T) {
+	manager := NewTokenManager("test-secret-012345678901234567890123", "sessionforge", "sessionforge-client", time.Hour)
+	now := time.Now()
+	token, err := manager.Issue(Identity{ID: "player-1", Role: "player"}, now)
+	if err != nil {
+		t.Fatalf("issue token: %v", err)
+	}
+	if _, err := manager.Parse(token, now); err != nil {
+		t.Fatalf("parse before revoke: %v", err)
+	}
+	if err := manager.Revoke(token, now); err != nil {
+		t.Fatalf("revoke token: %v", err)
+	}
+	if _, err := manager.Parse(token, now); err != ErrRevokedToken {
+		t.Fatalf("parse after revoke = %v, want %v", err, ErrRevokedToken)
+	}
+}
+
+func TestTokenManagerRejectsMalformedIssuerAudienceAndSecret(t *testing.T) {
+	now := time.Now()
+	manager := NewTokenManager("test-secret-012345678901234567890123", "sessionforge", "sessionforge-client", time.Hour)
+	issuerMismatch := NewTokenManager("test-secret-012345678901234567890123", "other-issuer", "sessionforge-client", time.Hour)
+	token, err := issuerMismatch.Issue(Identity{ID: "player-1", Role: "player"}, now)
+	if err != nil {
+		t.Fatalf("issue issuer-mismatch token: %v", err)
+	}
+	if _, err := manager.Parse(token, now); err != ErrInvalidToken {
+		t.Fatalf("issuer mismatch error = %v, want %v", err, ErrInvalidToken)
+	}
+	audienceMismatch := NewTokenManager("test-secret-012345678901234567890123", "sessionforge", "other-audience", time.Hour)
+	token, err = audienceMismatch.Issue(Identity{ID: "player-1", Role: "player"}, now)
+	if err != nil {
+		t.Fatalf("issue audience-mismatch token: %v", err)
+	}
+	if _, err := manager.Parse(token, now); err != ErrInvalidToken {
+		t.Fatalf("audience mismatch error = %v, want %v", err, ErrInvalidToken)
+	}
+	if _, err := manager.Parse("not-a-jwt", now); err != ErrInvalidToken {
+		t.Fatalf("malformed token error = %v, want %v", err, ErrInvalidToken)
+	}
+	if _, err := NewTokenManager("short", "sessionforge", "sessionforge-client", time.Hour).Issue(Identity{ID: "player-1"}, now); err == nil {
+		t.Fatal("short signing secret was accepted")
+	}
+}
+
 func TestPasswordHashDoesNotContainPlaintext(t *testing.T) {
 	hasher := NewPasswordHasher()
 	password := "correct-horse-battery"

@@ -47,6 +47,30 @@ func (s *GRPCServer) Login(ctx context.Context, request *authv1.LoginRequest) (*
 	}, nil
 }
 
+func (s *GRPCServer) ValidateToken(ctx context.Context, request *authv1.ValidateTokenRequest) (*authv1.ValidateTokenResponse, error) {
+	claims, err := s.tokens.ParseContext(ctx, request.GetAccessToken(), time.Now())
+	if err != nil {
+		if errors.Is(err, ErrRevocationStore) {
+			return nil, status.Error(codes.Unavailable, "identity service unavailable")
+		}
+		return nil, status.Error(codes.Unauthenticated, "authentication required")
+	}
+	return &authv1.ValidateTokenResponse{
+		Identity:      &authv1.PlayerIdentity{PlayerId: claims.Subject, Role: claims.Role},
+		ExpiresAtUnix: claims.ExpiresAt,
+	}, nil
+}
+
+func (s *GRPCServer) RevokeToken(ctx context.Context, request *authv1.RevokeTokenRequest) (*authv1.RevokeTokenResponse, error) {
+	if err := s.tokens.RevokeContext(ctx, request.GetAccessToken(), time.Now()); err != nil {
+		if errors.Is(err, ErrRevocationStore) {
+			return nil, status.Error(codes.Unavailable, "identity service unavailable")
+		}
+		return nil, status.Error(codes.Unauthenticated, "authentication required")
+	}
+	return &authv1.RevokeTokenResponse{}, nil
+}
+
 func (s *GRPCServer) response(player Identity, _ string, now time.Time) (*authv1.RegisterResponse, error) {
 	token, err := s.tokens.Issue(player, now)
 	if err != nil {

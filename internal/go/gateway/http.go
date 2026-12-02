@@ -13,13 +13,16 @@ import (
 	matchmakingv1 "sessionforge/internal/go/contracts/sessionforge/matchmaking/v1"
 	sessionv1 "sessionforge/internal/go/contracts/sessionforge/session/v1"
 	"sessionforge/internal/go/identity"
+	"sessionforge/internal/go/observability"
 )
 
 type Server struct {
 	identity    credentialService
 	tokens      *identity.TokenManager
+	authority   tokenAuthority
 	matchmaking matchmakingService
 	session     sessionService
+	authLimiter *authRateLimiter
 }
 
 type credentialService interface {
@@ -27,8 +30,23 @@ type credentialService interface {
 	Login(context.Context, string, string) (identity.Identity, error)
 }
 
+type tokenAuthority interface {
+	ValidateToken(context.Context, string, string) (identity.TokenClaims, error)
+	RevokeToken(context.Context, string, string) error
+}
+
+type localTokenAuthority struct{ tokens *identity.TokenManager }
+
+func (a localTokenAuthority) ValidateToken(_ context.Context, _ string, token string) (identity.TokenClaims, error) {
+	return a.tokens.Parse(token, time.Now())
+}
+
+func (a localTokenAuthority) RevokeToken(_ context.Context, _ string, token string) error {
+	return a.tokens.Revoke(token, time.Now())
+}
+
 func NewServer(identityService credentialService, tokens *identity.TokenManager) *Server {
-	return &Server{identity: identityService, tokens: tokens}
+	return &Server{identity: identityService, tokens: tokens, authority: localTokenAuthority{tokens: tokens}, authLimiter: newAuthRateLimiter(10, time.Minute)}
 }
 
 type matchmakingService interface {
@@ -47,24 +65,43 @@ func NewDistributedServer(
 	matchmakingClient matchmakingService,
 	sessionClient sessionService,
 ) *Server {
+	authority, ok := identityService.(tokenAuthority)
+	if !ok {
+		authority = localTokenAuthority{tokens: tokens}
+	}
 	return &Server{
 		identity:    identityService,
 		tokens:      tokens,
+		authority:   authority,
 		matchmaking: matchmakingClient,
 		session:     sessionClient,
+		authLimiter: newAuthRateLimiter(10, time.Minute),
 	}
 }
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	metrics := observability.NewMetrics()
+	mux.HandleFunc("GET /health/live", healthLive)
+	mux.HandleFunc("GET /health/ready", healthReady)
+	mux.Handle("GET /metrics", metrics.Handler())
 	mux.HandleFunc("POST /api/v1/auth/register", s.register)
 	mux.HandleFunc("POST /api/v1/auth/login", s.login)
+	mux.Handle("POST /api/v1/auth/logout", s.requireAuth(http.HandlerFunc(s.logout)))
 	mux.Handle("GET /api/v1/auth/me", s.requireAuth(http.HandlerFunc(s.me)))
 	mux.Handle("POST /api/v1/matchmaking/tickets", s.requireAuth(http.HandlerFunc(s.enqueueTicket)))
 	mux.Handle("GET /api/v1/matchmaking/tickets/{ticketID}", s.requireAuth(http.HandlerFunc(s.getTicket)))
 	mux.Handle("DELETE /api/v1/matchmaking/tickets/{ticketID}", s.requireAuth(http.HandlerFunc(s.cancelTicket)))
 	mux.Handle("GET /api/v1/sessions/{roomID}", s.requireAuth(http.HandlerFunc(s.getSessionInfo)))
-	return requestID(mux)
+	return requestID(observability.TracePropagation(metrics.Middleware(mux)))
+}
+
+func healthLive(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "live"})
+}
+
+func healthReady(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
 }
 
 type credentialsRequest struct {
@@ -93,6 +130,10 @@ type ticketResponse struct {
 }
 
 func (s *Server) register(w http.ResponseWriter, r *http.Request) {
+	if !s.authLimiter.allow(authClientKey(r), time.Now()) {
+		writeError(w, http.StatusTooManyRequests, "too many authentication attempts")
+		return
+	}
 	var input credentialsRequest
 	if !decodeJSON(w, r, &input) {
 		return
@@ -119,6 +160,10 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
+	if !s.authLimiter.allow(authClientKey(r), time.Now()) {
+		writeError(w, http.StatusTooManyRequests, "too many authentication attempts")
+		return
+	}
 	var input credentialsRequest
 	if !decodeJSON(w, r, &input) {
 		return
@@ -138,6 +183,19 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, authResponse{AccessToken: token, TokenType: "Bearer", PlayerID: player.ID, Role: player.Role})
+}
+
+func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
+	token, ok := bearerToken(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "authentication required")
+		return
+	}
+	if err := s.authority.RevokeToken(r.Context(), r.Header.Get("X-Request-ID"), token); err != nil {
+		writeError(w, http.StatusUnauthorized, "authentication required")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
@@ -244,13 +302,12 @@ func writeDownstreamError(w http.ResponseWriter, err error) {
 
 func (s *Server) requireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		const prefix = "Bearer "
-		header := r.Header.Get("Authorization")
-		if !strings.HasPrefix(header, prefix) {
+		token, ok := bearerToken(r)
+		if !ok {
 			writeError(w, http.StatusUnauthorized, "authentication required")
 			return
 		}
-		claims, err := s.tokens.Parse(strings.TrimSpace(strings.TrimPrefix(header, prefix)), time.Now())
+		claims, err := s.authority.ValidateToken(r.Context(), r.Header.Get("X-Request-ID"), token)
 		if err != nil {
 			writeError(w, http.StatusUnauthorized, "authentication required")
 			return
@@ -258,6 +315,16 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), claimsKey{}, claims)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+func bearerToken(r *http.Request) (string, bool) {
+	const prefix = "Bearer "
+	header := r.Header.Get("Authorization")
+	if !strings.HasPrefix(header, prefix) {
+		return "", false
+	}
+	token := strings.TrimSpace(strings.TrimPrefix(header, prefix))
+	return token, token != ""
 }
 
 type claimsKey struct{}

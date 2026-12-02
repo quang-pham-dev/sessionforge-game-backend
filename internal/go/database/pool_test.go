@@ -33,7 +33,7 @@ func TestEmbeddedMigrationsAreOrderedAndChecksummed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EmbeddedMigrations: %v", err)
 	}
-	if len(migrations) != 2 || migrations[0].Version != 1 || migrations[1].Version != 2 {
+	if len(migrations) != 3 || migrations[0].Version != 1 || migrations[1].Version != 2 || migrations[2].Version != 3 {
 		t.Fatalf("migrations = %+v", migrations)
 	}
 	if migrations[0].Checksum == "" || migrations[1].Checksum == "" || migrations[0].Checksum == migrations[1].Checksum {

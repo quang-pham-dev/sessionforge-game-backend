@@ -47,7 +47,8 @@ func TestDistributedServiceFlow(t *testing.T) {
 }
 
 type playerAuth struct {
-	Token string `json:"access_token"`
+	Token    string `json:"access_token"`
+	PlayerID string `json:"player_id"`
 }
 
 type ticket struct {

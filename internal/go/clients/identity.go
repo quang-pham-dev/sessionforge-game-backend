@@ -6,6 +6,7 @@ import (
 	"time"
 
 	authv1 "sessionforge/internal/go/contracts/sessionforge/auth/v1"
+	"sessionforge/internal/go/identity"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -75,4 +76,25 @@ func (c *IdentityClient) Login(ctx context.Context, requestID, username, passwor
 		Username:  username,
 		Password:  password,
 	})
+}
+
+func (c *IdentityClient) ValidateToken(ctx context.Context, requestID, token string) (identity.TokenClaims, error) {
+	callCtx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	response, err := c.client.ValidateToken(callCtx, &authv1.ValidateTokenRequest{RequestId: requestID, AccessToken: token})
+	if err != nil {
+		return identity.TokenClaims{}, err
+	}
+	return identity.TokenClaims{
+		Subject:   response.GetIdentity().GetPlayerId(),
+		Role:      response.GetIdentity().GetRole(),
+		ExpiresAt: response.GetExpiresAtUnix(),
+	}, nil
+}
+
+func (c *IdentityClient) RevokeToken(ctx context.Context, requestID, token string) error {
+	callCtx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	_, err := c.client.RevokeToken(callCtx, &authv1.RevokeTokenRequest{RequestId: requestID, AccessToken: token})
+	return err
 }

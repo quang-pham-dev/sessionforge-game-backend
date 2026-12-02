@@ -329,6 +329,198 @@ func (x *LoginResponse) GetExpiresAtUnix() int64 {
 	return 0
 }
 
+type ValidateTokenRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	AccessToken   string                 `protobuf:"bytes,2,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ValidateTokenRequest) Reset() {
+	*x = ValidateTokenRequest{}
+	mi := &file_sessionforge_auth_v1_auth_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ValidateTokenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ValidateTokenRequest) ProtoMessage() {}
+
+func (x *ValidateTokenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sessionforge_auth_v1_auth_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ValidateTokenRequest.ProtoReflect.Descriptor instead.
+func (*ValidateTokenRequest) Descriptor() ([]byte, []int) {
+	return file_sessionforge_auth_v1_auth_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ValidateTokenRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *ValidateTokenRequest) GetAccessToken() string {
+	if x != nil {
+		return x.AccessToken
+	}
+	return ""
+}
+
+type ValidateTokenResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Identity      *PlayerIdentity        `protobuf:"bytes,1,opt,name=identity,proto3" json:"identity,omitempty"`
+	ExpiresAtUnix int64                  `protobuf:"varint,2,opt,name=expires_at_unix,json=expiresAtUnix,proto3" json:"expires_at_unix,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ValidateTokenResponse) Reset() {
+	*x = ValidateTokenResponse{}
+	mi := &file_sessionforge_auth_v1_auth_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ValidateTokenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ValidateTokenResponse) ProtoMessage() {}
+
+func (x *ValidateTokenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sessionforge_auth_v1_auth_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ValidateTokenResponse.ProtoReflect.Descriptor instead.
+func (*ValidateTokenResponse) Descriptor() ([]byte, []int) {
+	return file_sessionforge_auth_v1_auth_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ValidateTokenResponse) GetIdentity() *PlayerIdentity {
+	if x != nil {
+		return x.Identity
+	}
+	return nil
+}
+
+func (x *ValidateTokenResponse) GetExpiresAtUnix() int64 {
+	if x != nil {
+		return x.ExpiresAtUnix
+	}
+	return 0
+}
+
+type RevokeTokenRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	AccessToken   string                 `protobuf:"bytes,2,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeTokenRequest) Reset() {
+	*x = RevokeTokenRequest{}
+	mi := &file_sessionforge_auth_v1_auth_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeTokenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeTokenRequest) ProtoMessage() {}
+
+func (x *RevokeTokenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sessionforge_auth_v1_auth_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeTokenRequest.ProtoReflect.Descriptor instead.
+func (*RevokeTokenRequest) Descriptor() ([]byte, []int) {
+	return file_sessionforge_auth_v1_auth_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *RevokeTokenRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *RevokeTokenRequest) GetAccessToken() string {
+	if x != nil {
+		return x.AccessToken
+	}
+	return ""
+}
+
+type RevokeTokenResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeTokenResponse) Reset() {
+	*x = RevokeTokenResponse{}
+	mi := &file_sessionforge_auth_v1_auth_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeTokenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeTokenResponse) ProtoMessage() {}
+
+func (x *RevokeTokenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sessionforge_auth_v1_auth_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeTokenResponse.ProtoReflect.Descriptor instead.
+func (*RevokeTokenResponse) Descriptor() ([]byte, []int) {
+	return file_sessionforge_auth_v1_auth_proto_rawDescGZIP(), []int{8}
+}
+
 var File_sessionforge_auth_v1_auth_proto protoreflect.FileDescriptor
 
 const file_sessionforge_auth_v1_auth_proto_rawDesc = "" +
@@ -356,10 +548,24 @@ const file_sessionforge_auth_v1_auth_proto_rawDesc = "" +
 	"\rLoginResponse\x12!\n" +
 	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12@\n" +
 	"\bidentity\x18\x02 \x01(\v2$.sessionforge.auth.v1.PlayerIdentityR\bidentity\x12&\n" +
-	"\x0fexpires_at_unix\x18\x03 \x01(\x03R\rexpiresAtUnix2\xbe\x01\n" +
+	"\x0fexpires_at_unix\x18\x03 \x01(\x03R\rexpiresAtUnix\"X\n" +
+	"\x14ValidateTokenRequest\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12!\n" +
+	"\faccess_token\x18\x02 \x01(\tR\vaccessToken\"\x81\x01\n" +
+	"\x15ValidateTokenResponse\x12@\n" +
+	"\bidentity\x18\x01 \x01(\v2$.sessionforge.auth.v1.PlayerIdentityR\bidentity\x12&\n" +
+	"\x0fexpires_at_unix\x18\x02 \x01(\x03R\rexpiresAtUnix\"V\n" +
+	"\x12RevokeTokenRequest\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12!\n" +
+	"\faccess_token\x18\x02 \x01(\tR\vaccessToken\"\x15\n" +
+	"\x13RevokeTokenResponse2\x8c\x03\n" +
 	"\x0fIdentityService\x12Y\n" +
 	"\bRegister\x12%.sessionforge.auth.v1.RegisterRequest\x1a&.sessionforge.auth.v1.RegisterResponse\x12P\n" +
-	"\x05Login\x12\".sessionforge.auth.v1.LoginRequest\x1a#.sessionforge.auth.v1.LoginResponseB@Z>sessionforge/internal/go/contracts/sessionforge/auth/v1;authv1b\x06proto3"
+	"\x05Login\x12\".sessionforge.auth.v1.LoginRequest\x1a#.sessionforge.auth.v1.LoginResponse\x12h\n" +
+	"\rValidateToken\x12*.sessionforge.auth.v1.ValidateTokenRequest\x1a+.sessionforge.auth.v1.ValidateTokenResponse\x12b\n" +
+	"\vRevokeToken\x12(.sessionforge.auth.v1.RevokeTokenRequest\x1a).sessionforge.auth.v1.RevokeTokenResponseB@Z>sessionforge/internal/go/contracts/sessionforge/auth/v1;authv1b\x06proto3"
 
 var (
 	file_sessionforge_auth_v1_auth_proto_rawDescOnce sync.Once
@@ -373,26 +579,35 @@ func file_sessionforge_auth_v1_auth_proto_rawDescGZIP() []byte {
 	return file_sessionforge_auth_v1_auth_proto_rawDescData
 }
 
-var file_sessionforge_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_sessionforge_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_sessionforge_auth_v1_auth_proto_goTypes = []any{
-	(*RegisterRequest)(nil),  // 0: sessionforge.auth.v1.RegisterRequest
-	(*LoginRequest)(nil),     // 1: sessionforge.auth.v1.LoginRequest
-	(*PlayerIdentity)(nil),   // 2: sessionforge.auth.v1.PlayerIdentity
-	(*RegisterResponse)(nil), // 3: sessionforge.auth.v1.RegisterResponse
-	(*LoginResponse)(nil),    // 4: sessionforge.auth.v1.LoginResponse
+	(*RegisterRequest)(nil),       // 0: sessionforge.auth.v1.RegisterRequest
+	(*LoginRequest)(nil),          // 1: sessionforge.auth.v1.LoginRequest
+	(*PlayerIdentity)(nil),        // 2: sessionforge.auth.v1.PlayerIdentity
+	(*RegisterResponse)(nil),      // 3: sessionforge.auth.v1.RegisterResponse
+	(*LoginResponse)(nil),         // 4: sessionforge.auth.v1.LoginResponse
+	(*ValidateTokenRequest)(nil),  // 5: sessionforge.auth.v1.ValidateTokenRequest
+	(*ValidateTokenResponse)(nil), // 6: sessionforge.auth.v1.ValidateTokenResponse
+	(*RevokeTokenRequest)(nil),    // 7: sessionforge.auth.v1.RevokeTokenRequest
+	(*RevokeTokenResponse)(nil),   // 8: sessionforge.auth.v1.RevokeTokenResponse
 }
 var file_sessionforge_auth_v1_auth_proto_depIdxs = []int32{
 	2, // 0: sessionforge.auth.v1.RegisterResponse.identity:type_name -> sessionforge.auth.v1.PlayerIdentity
 	2, // 1: sessionforge.auth.v1.LoginResponse.identity:type_name -> sessionforge.auth.v1.PlayerIdentity
-	0, // 2: sessionforge.auth.v1.IdentityService.Register:input_type -> sessionforge.auth.v1.RegisterRequest
-	1, // 3: sessionforge.auth.v1.IdentityService.Login:input_type -> sessionforge.auth.v1.LoginRequest
-	3, // 4: sessionforge.auth.v1.IdentityService.Register:output_type -> sessionforge.auth.v1.RegisterResponse
-	4, // 5: sessionforge.auth.v1.IdentityService.Login:output_type -> sessionforge.auth.v1.LoginResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	2, // 2: sessionforge.auth.v1.ValidateTokenResponse.identity:type_name -> sessionforge.auth.v1.PlayerIdentity
+	0, // 3: sessionforge.auth.v1.IdentityService.Register:input_type -> sessionforge.auth.v1.RegisterRequest
+	1, // 4: sessionforge.auth.v1.IdentityService.Login:input_type -> sessionforge.auth.v1.LoginRequest
+	5, // 5: sessionforge.auth.v1.IdentityService.ValidateToken:input_type -> sessionforge.auth.v1.ValidateTokenRequest
+	7, // 6: sessionforge.auth.v1.IdentityService.RevokeToken:input_type -> sessionforge.auth.v1.RevokeTokenRequest
+	3, // 7: sessionforge.auth.v1.IdentityService.Register:output_type -> sessionforge.auth.v1.RegisterResponse
+	4, // 8: sessionforge.auth.v1.IdentityService.Login:output_type -> sessionforge.auth.v1.LoginResponse
+	6, // 9: sessionforge.auth.v1.IdentityService.ValidateToken:output_type -> sessionforge.auth.v1.ValidateTokenResponse
+	8, // 10: sessionforge.auth.v1.IdentityService.RevokeToken:output_type -> sessionforge.auth.v1.RevokeTokenResponse
+	7, // [7:11] is the sub-list for method output_type
+	3, // [3:7] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_sessionforge_auth_v1_auth_proto_init() }
@@ -406,7 +621,7 @@ func file_sessionforge_auth_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sessionforge_auth_v1_auth_proto_rawDesc), len(file_sessionforge_auth_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -22,6 +22,8 @@ var (
 	ErrInvalidInput       = errors.New("invalid input")
 	ErrExpiredToken       = errors.New("expired token")
 	ErrInvalidToken       = errors.New("invalid token")
+	ErrRevokedToken       = errors.New("revoked token")
+	ErrRevocationStore    = errors.New("revocation store unavailable")
 )
 
 type Identity struct {
@@ -208,6 +210,7 @@ func (r *PostgresRepository) FindByEmail(ctx context.Context, email string) (Ide
 }
 
 type TokenClaims struct {
+	ID        string `json:"jti"`
 	Subject   string `json:"sub"`
 	Role      string `json:"role"`
 	Issuer    string `json:"iss"`
@@ -221,10 +224,18 @@ type TokenManager struct {
 	issuer   string
 	audience string
 	ttl      time.Duration
+	revoked  RevocationStore
 }
 
 func NewTokenManager(secret, issuer, audience string, ttl time.Duration) *TokenManager {
-	return &TokenManager{secret: []byte(secret), issuer: issuer, audience: audience, ttl: ttl}
+	return NewTokenManagerWithRevocationStore(secret, issuer, audience, ttl, NewMemoryRevocationStore())
+}
+
+func NewTokenManagerWithRevocationStore(secret, issuer, audience string, ttl time.Duration, revoked RevocationStore) *TokenManager {
+	if revoked == nil {
+		revoked = NewMemoryRevocationStore()
+	}
+	return &TokenManager{secret: []byte(secret), issuer: issuer, audience: audience, ttl: ttl, revoked: revoked}
 }
 
 func (m *TokenManager) Issue(identity Identity, now time.Time) (string, error) {
@@ -232,7 +243,7 @@ func (m *TokenManager) Issue(identity Identity, now time.Time) (string, error) {
 		return "", errors.New("token secret must be at least 32 bytes")
 	}
 	now = now.UTC()
-	claims := TokenClaims{Subject: identity.ID, Role: identity.Role, Issuer: m.issuer, Audience: m.audience, IssuedAt: now.Unix(), ExpiresAt: now.Add(m.ttl).Unix()}
+	claims := TokenClaims{ID: newID(), Subject: identity.ID, Role: identity.Role, Issuer: m.issuer, Audience: m.audience, IssuedAt: now.Unix(), ExpiresAt: now.Add(m.ttl).Unix()}
 	header := encodeJSON(map[string]string{"alg": "HS256", "typ": "JWT"})
 	payload := encodeJSON(claims)
 	signingInput := header + "." + payload
@@ -240,6 +251,10 @@ func (m *TokenManager) Issue(identity Identity, now time.Time) (string, error) {
 }
 
 func (m *TokenManager) Parse(token string, now time.Time) (TokenClaims, error) {
+	return m.ParseContext(context.Background(), token, now)
+}
+
+func (m *TokenManager) ParseContext(ctx context.Context, token string, now time.Time) (TokenClaims, error) {
 	parts := strings.Split(token, ".")
 	if len(parts) != 3 || !hmac.Equal([]byte(parts[2]), []byte(m.sign(parts[0]+"."+parts[1]))) {
 		return TokenClaims{}, ErrInvalidToken
@@ -249,13 +264,32 @@ func (m *TokenManager) Parse(token string, now time.Time) (TokenClaims, error) {
 		return TokenClaims{}, ErrInvalidToken
 	}
 	var claims TokenClaims
-	if err := json.Unmarshal(payload, &claims); err != nil || claims.Subject == "" || claims.Issuer != m.issuer || claims.Audience != m.audience {
+	if err := json.Unmarshal(payload, &claims); err != nil || claims.ID == "" || claims.Subject == "" || claims.Issuer != m.issuer || claims.Audience != m.audience {
 		return TokenClaims{}, ErrInvalidToken
 	}
 	if now.Unix() >= claims.ExpiresAt {
 		return TokenClaims{}, ErrExpiredToken
 	}
+	revoked, err := m.revoked.IsRevoked(ctx, claims.ID, now)
+	if err != nil {
+		return TokenClaims{}, ErrRevocationStore
+	}
+	if revoked {
+		return TokenClaims{}, ErrRevokedToken
+	}
 	return claims, nil
+}
+
+func (m *TokenManager) Revoke(token string, now time.Time) error {
+	return m.RevokeContext(context.Background(), token, now)
+}
+
+func (m *TokenManager) RevokeContext(ctx context.Context, token string, now time.Time) error {
+	claims, err := m.ParseContext(ctx, token, now)
+	if err != nil {
+		return err
+	}
+	return m.revoked.Revoke(ctx, claims.ID, time.Unix(claims.ExpiresAt, 0))
 }
 
 func (m *TokenManager) sign(input string) string {

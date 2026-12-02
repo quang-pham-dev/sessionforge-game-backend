@@ -22,6 +22,14 @@ func (f *fakeIdentityClient) Login(context.Context, *authv1.LoginRequest, ...grp
 	return &authv1.LoginResponse{}, nil
 }
 
+func (f *fakeIdentityClient) ValidateToken(context.Context, *authv1.ValidateTokenRequest, ...grpc.CallOption) (*authv1.ValidateTokenResponse, error) {
+	return &authv1.ValidateTokenResponse{}, nil
+}
+
+func (f *fakeIdentityClient) RevokeToken(context.Context, *authv1.RevokeTokenRequest, ...grpc.CallOption) (*authv1.RevokeTokenResponse, error) {
+	return &authv1.RevokeTokenResponse{}, nil
+}
+
 func TestIdentityClientPropagatesRequestContextAndUsesDeadline(t *testing.T) {
 	fake := &fakeIdentityClient{}
 	client := NewIdentityClient(fake, time.Second)

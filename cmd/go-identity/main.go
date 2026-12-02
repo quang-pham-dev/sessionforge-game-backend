@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"google.golang.org/grpc"
@@ -15,6 +18,8 @@ import (
 )
 
 func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 	if err := identity.ValidateStorageMode(); err != nil {
 		log.Fatal(err)
 	}
@@ -28,7 +33,7 @@ func main() {
 	}
 	defer repository.Close()
 	identityService := identity.NewService(repository.Repository, identity.NewPasswordHasher())
-	tokens := identity.NewTokenManager(secret, "sessionforge-identity", "sessionforge-gateway", time.Hour)
+	tokens := identity.NewTokenManagerWithRevocationStore(secret, "sessionforge-identity", "sessionforge-gateway", time.Hour, repository.Revocations)
 	server := gateway.NewServer(identityService, tokens)
 	grpcServer := grpc.NewServer()
 	authv1.RegisterIdentityServiceServer(grpcServer, identity.NewGRPCServer(identityService, tokens))
@@ -44,7 +49,19 @@ func main() {
 	}()
 	address := ":" + envOrDefault("IDENTITY_HTTP_PORT", "8081")
 	log.Printf("identity service listening on %s", address)
-	log.Fatal(http.ListenAndServe(address, server.Handler()))
+	httpServer := &http.Server{Addr: address, Handler: server.Handler()}
+	go func() {
+		<-ctx.Done()
+		shutdownContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := httpServer.Shutdown(shutdownContext); err != nil {
+			log.Printf("identity HTTP graceful shutdown failed: %v", err)
+		}
+		grpcServer.GracefulStop()
+	}()
+	if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
 }
 
 func envOrDefault(key, fallback string) string {

@@ -9,5 +9,5 @@ path = "src/lib.rs"
 [dependencies]
 redis = { version = "1.8.3", default-features = false }
 sessionforge-contracts = { path = "../../../crates/contracts" }
-tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread"] }
+tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync"] }
 tonic = { version = "0.14", features = ["transport"] }

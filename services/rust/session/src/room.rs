@@ -101,6 +101,14 @@ impl Room {
                 connected: true,
             },
         );
+        if self.members.len() == 2 {
+            let players = self
+                .members
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>();
+            self.game = DungeonMode::new([players[0], players[1]]);
+        }
         self.status = if self.members.len() >= 2 {
             RoomStatus::Running
         } else {

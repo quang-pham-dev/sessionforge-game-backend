@@ -21,3 +21,10 @@ reproduction, affected commit, impact, and a suggested mitigation if known.
 - Treat client input and Kafka payloads as untrusted, keep server authority for
   positions, damage, rewards, and outcomes, and use TLS with scoped credentials
   outside local development.
+- Identity owns JWT validation and revocation. Do not add direct Gateway reads
+  of Identity tables; use the internal Identity gRPC boundary.
+- Access tokens are short-lived and contain a unique `jti`. Logout revokes the
+  token in PostgreSQL, while expired revocations are no longer considered
+  active.
+- Refresh-token and signing-key rotation are not yet production features and
+  must not be implied by the current access-token flow.

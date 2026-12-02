@@ -85,7 +85,51 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "nc -z 127.0.0.1 7001"]
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8081/health/ready >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  progression:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.golang
+      args:
+        SERVICE: go-progression
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-sessionforge}:${POSTGRES_PASSWORD:-sessionforge_dev_only}@postgres:5432/${POSTGRES_DB:-sessionforge}?sslmode=disable
+      KAFKA_BROKERS: kafka:29092
+      PROGRESSION_HTTP_ADDR: 0.0.0.0:8084
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8084/health/ready >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  economy:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.golang
+      args:
+        SERVICE: go-economy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-sessionforge}:${POSTGRES_PASSWORD:-sessionforge_dev_only}@postgres:5432/${POSTGRES_DB:-sessionforge}?sslmode=disable
+      KAFKA_BROKERS: kafka:29092
+      ECONOMY_HTTP_ADDR: 0.0.0.0:8085
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8085/health/ready >/dev/null"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -100,6 +144,7 @@ services:
     environment:
       REDIS_URL: redis://redis:6379
       MATCHMAKING_GRPC_ADDR: 0.0.0.0:7002
+      MATCHMAKING_HTTP_ADDR: 0.0.0.0:8082
     depends_on:
       redis:
         condition: service_healthy
@@ -119,8 +164,17 @@ services:
     environment:
       SESSION_BIND_ADDR: 0.0.0.0:9000
       SESSION_GRPC_ADDR: 0.0.0.0:7003
+      SESSION_HTTP_ADDR: 0.0.0.0:8083
+      SESSION_ROOM_ID: room-1
+      SESSION_PUBLIC_ENDPOINT: ws://127.0.0.1:9000
+      KAFKA_BROKERS: kafka:29092
+      KAFKA_RESULTS_TOPIC: sessionforge.dungeon-results.v1
+    ports:
+      - "127.0.0.1:9000:9000"
     depends_on:
       matchmaking:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "nc -z 127.0.0.1 7003"]
@@ -151,7 +205,7 @@ services:
       session:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "nc -z 127.0.0.1 8080"]
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8080/health/ready >/dev/null"]
       interval: 5s
       timeout: 3s
       retries: 12

@@ -36,9 +36,18 @@ snapshot recovery, a four-player assignment cap, and rejection without state
 mutation for an invalid movement command. The small load check runs 100 room
 transitions and must complete in under one second on the development machine.
 
-For local dependency services, use `./scripts/start-dev.sh` and clean up with
-`./scripts/stop-dev.sh`. Docker-backed readiness is an integration profile;
-the headless test itself does not require Kafka, Redis, or PostgreSQL.
+For the Docker-backed vertical slice, use `./scripts/start-dev.sh` and clean
+up with `./scripts/stop-dev.sh`. The real-process integration profiles are
+opt-in:
+
+```bash
+SESSIONFORGE_READINESS_INTEGRATION=1 go test ./tests/integration -run TestServiceReadinessEndpoints -count=1 -v
+SESSIONFORGE_COOP_DUNGEON_INTEGRATION=1 go test ./tests/integration -run TestDockerCoOpDungeonFlow -count=1 -v
+make test-e2e-docker
+```
+
+The deterministic headless test does not require Kafka, Redis, or PostgreSQL;
+the Docker-backed tests do.
 
 ## Runtime map
 

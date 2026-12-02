@@ -1,5 +1,7 @@
-use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use futures_util::{SinkExt, StreamExt};
 use serde::{Deserialize, Serialize};
@@ -8,6 +10,8 @@ use tokio::time::timeout;
 use tokio_tungstenite::{accept_async, tungstenite::Message, WebSocketStream};
 
 use crate::connection::{OutboundQueue, QueueError, RoomActor};
+use crate::events::{publish_terminal_once_with_players, EventPublisher};
+use crate::observability::ServiceMetrics;
 use crate::protocol::ClientCommand;
 use crate::room::RoomError;
 use sessionforge_dungeon_mode::DungeonResult;
@@ -98,6 +102,8 @@ pub struct ServerConfig {
     pub max_messages_per_second: u32,
     pub write_timeout: Duration,
     pub authenticator: Arc<dyn Authenticator>,
+    pub terminal_publisher: Option<Arc<tokio::sync::Mutex<dyn EventPublisher>>>,
+    pub metrics: Arc<ServiceMetrics>,
 }
 
 impl Default for ServerConfig {
@@ -108,6 +114,8 @@ impl Default for ServerConfig {
             max_messages_per_second: 30,
             write_timeout: Duration::from_secs(5),
             authenticator: Arc::new(AllowAllAuthenticator),
+            terminal_publisher: None,
+            metrics: Arc::new(ServiceMetrics::default()),
         }
     }
 }
@@ -117,6 +125,7 @@ pub enum ServerError {
     Transport(tokio_tungstenite::tungstenite::Error),
     Serialization(serde_json::Error),
     QueueFull,
+    Event(String),
 }
 
 impl From<tokio_tungstenite::tungstenite::Error> for ServerError {
@@ -250,9 +259,10 @@ where
                 };
                 let result: Result<(String, i32), RoomError> = if let Some(token) = reconnect_token
                 {
-                    actor
-                        .reconnect(player_id, &token)
-                        .map(|snapshot| (token, snapshot.snapshot.enemy_health))
+                    actor.reconnect(player_id, &token).map(|snapshot| {
+                        config.metrics.inc_reconnects();
+                        (token, snapshot.snapshot.enemy_health)
+                    })
                 } else {
                     let token = match actor.join(player_id) {
                         Ok(token) => token,
@@ -385,6 +395,22 @@ where
             )
             .await?;
             if let Some(result) = outcome.terminal {
+                if let Some(publisher) = &config.terminal_publisher {
+                    let player_ids = snapshot
+                        .snapshot
+                        .players
+                        .iter()
+                        .map(|player| player.player_id.clone())
+                        .collect::<Vec<_>>();
+                    let mut publisher = publisher.lock().await;
+                    publish_terminal_once_with_players(
+                        &mut *publisher,
+                        &snapshot.room_id,
+                        &player_ids,
+                        result.clone(),
+                    )
+                    .map_err(ServerError::Event)?;
+                }
                 send_frame(
                     socket,
                     outbound,
@@ -398,7 +424,10 @@ where
             }
             Ok(())
         }
-        Err(error) => send_error(socket, outbound, room_error_code(&error), config).await,
+        Err(error) => {
+            config.metrics.inc_command_rejections();
+            send_error(socket, outbound, room_error_code(&error), config).await
+        }
     }
 }
 
@@ -441,10 +470,15 @@ where
     let message = serde_json::to_string(&frame)?;
     outbound
         .push(crate::protocol::ServerMessage::Error(message))
-        .map_err(|QueueError::Full| ServerError::QueueFull)?;
+        .map_err(|QueueError::Full| {
+            config.metrics.inc_command_rejections();
+            ServerError::QueueFull
+        })?;
+    config.metrics.set_queue_depth(outbound.len());
     let Some(crate::protocol::ServerMessage::Error(message)) = outbound.pop() else {
         return Err(ServerError::QueueFull);
     };
+    config.metrics.set_queue_depth(outbound.len());
     timeout(
         config.write_timeout,
         socket.send(Message::Text(message.into())),

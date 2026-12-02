@@ -235,12 +235,12 @@ from an earlier task is still unverified.
 - Modify: `deployments/docker-compose.yml`
 - Create: `tests/integration/readiness_test.go`
 
-- [ ] Define structured log fields: request ID, player ID, room ID, ticket ID, event ID, service, and protocol version.
-- [ ] Add metrics for request latency, command rejection, room tick duration, queue depth, reconnects, event lag, and dependency errors.
-- [ ] Add trace propagation boundaries without coupling domain code to one vendor.
-- [ ] Implement `/health/live` and `/health/ready` behavior for every process.
-- [ ] Add graceful shutdown, drain timeout, and room/event completion policy.
-- [ ] Test dependency failure and shutdown behavior explicitly.
+- [x] Define structured log fields: request ID, player ID, room ID, ticket ID, event ID, service, and protocol version.
+- [x] Add metrics for request latency, command rejection, room tick duration, queue depth, reconnects, event lag, and dependency errors.
+- [x] Add trace propagation boundaries without coupling domain code to one vendor.
+- [x] Implement `/health/live` and `/health/ready` behavior for every process.
+- [x] Add graceful shutdown, drain timeout, and room/event completion policy.
+- [x] Test dependency failure and shutdown behavior explicitly.
 - [ ] Commit: `feat: add service observability and lifecycle controls`.
 
 ### Task 9: Docker-backed vertical integration test
@@ -252,13 +252,13 @@ from an earlier task is still unverified.
 - Create: `tests/integration/co_op_dungeon_test.go` or an equivalent real-process harness
 - Modify: `README.md`, `docs/runbooks/local-development.md`
 
-- [ ] Start PostgreSQL, Redis, Kafka, and all application services from a clean environment.
-- [ ] Register and login two players through the gateway.
-- [ ] Enqueue both players, assign a room, join through WebSocket, send movement/combat commands, and validate snapshots.
-- [ ] Disconnect/reconnect one player and validate latest-snapshot recovery.
-- [ ] Complete the dungeon and verify one Kafka event plus durable PostgreSQL reward/progression state.
-- [ ] Run a four-player capacity path and an invalid-command state-integrity path.
-- [ ] Ensure cleanup is deterministic on success and failure.
+- [x] Start PostgreSQL, Redis, Kafka, and all application services from a clean environment.
+- [x] Register and login two players through the gateway.
+- [x] Enqueue both players, assign a room, join through WebSocket, send movement/combat commands, and validate snapshots.
+- [x] Disconnect/reconnect one player and validate latest-snapshot recovery.
+- [x] Complete the dungeon and verify one Kafka event plus durable PostgreSQL reward/progression state.
+- [x] Run a four-player capacity path and an invalid-command state-integrity path.
+- [x] Ensure cleanup is deterministic on success and failure.
 - [ ] Commit: `test: add docker-backed multiplayer integration flow`.
 
 ### Task 10: Performance and failure testing

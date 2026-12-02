@@ -1,5 +1,11 @@
-use std::{collections::VecDeque, sync::mpsc, thread};
+use std::{
+    collections::VecDeque,
+    sync::{mpsc, Arc},
+    thread,
+    time::Instant,
+};
 
+use crate::observability::ServiceMetrics;
 use crate::protocol::ServerMessage;
 use crate::{
     protocol::ClientCommand,
@@ -73,7 +79,11 @@ pub struct RoomActor {
 }
 
 impl RoomActor {
-    pub fn spawn(mut room: Room) -> Self {
+    pub fn spawn(room: Room) -> Self {
+        Self::spawn_with_metrics(room, Arc::new(ServiceMetrics::default()))
+    }
+
+    pub fn spawn_with_metrics(mut room: Room, metrics: Arc<ServiceMetrics>) -> Self {
         let (sender, receiver) = mpsc::channel();
         let worker = thread::spawn(move || {
             while let Ok(message) = receiver.recv() {
@@ -93,7 +103,11 @@ impl RoomActor {
                     ActorMessage::Disconnect(player_id, reply) => {
                         let _ = reply.send(room.disconnect(&player_id));
                     }
-                    ActorMessage::Tick(delta_ms) => room.tick(delta_ms),
+                    ActorMessage::Tick(delta_ms) => {
+                        let started = Instant::now();
+                        room.tick(delta_ms);
+                        metrics.observe_room_tick(started.elapsed().as_nanos());
+                    }
                     ActorMessage::Snapshot(reply) => {
                         let _ = reply.send(crate::room::ReconnectSnapshot {
                             room_id: room.id().to_owned(),
