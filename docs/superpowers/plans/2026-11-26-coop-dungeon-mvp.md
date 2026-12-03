@@ -4,7 +4,7 @@
 
 **Goal:** Build the first runnable vertical slice of the open-source Go + Rust authoritative multiplayer backend for a two-to-four-player co-op dungeon room.
 
-**Architecture:** Use a monorepo with one Go module (`github.com/xrekson/game`) for the gateway and durable platform services and one Rust Cargo workspace for matchmaking, realtime sessions, the `GameMode` runtime, and the headless client. REST and platform RPCs enter through the Go gateway; realtime WebSocket traffic terminates at the Rust session service. PostgreSQL owns durable state, Redis owns ephemeral coordination, and Kafka carries versioned domain events.
+**Architecture:** Use a monorepo with one Go module (`sessionforge`) for the gateway and durable platform services and one Rust Cargo workspace for matchmaking, realtime sessions, the `GameMode` runtime, and the headless client. REST and platform RPCs enter through the Go gateway; realtime WebSocket traffic terminates at the Rust session service. PostgreSQL owns durable state, Redis owns ephemeral coordination, and Kafka carries versioned domain events.
 
 **Tech Stack:** Go 1.26+, Rust stable, gRPC/protobuf, Gin or net/http gateway, Tokio, Axum WebSocket, PostgreSQL, Redis, Kafka, Docker Compose, and a headless Rust client.
 

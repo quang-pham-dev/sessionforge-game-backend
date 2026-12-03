@@ -27,7 +27,7 @@ for file in "${required_files[@]}"; do
   test -f "$file" || { echo "missing required file: $file" >&2; exit 1; }
 done
 
-grep -q '^module github.com/xrekson/game$' go.mod
+grep -q '^module sessionforge$' go.mod
 grep -q '^members = ' Cargo.toml
 grep -q '^channel = "stable"$' rust-toolchain.toml
 grep -q '^services:$' deployments/docker-compose.yml
