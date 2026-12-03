@@ -2,9 +2,10 @@
 name = "sessionforge-dungeon-mode"
 version = "0.1.0"
 edition = "2021"
+license = "Apache-2.0"
 
 [lib]
 path = "src/lib.rs"
 
 [dependencies]
-sessionforge-game-runtime = { path = "../game-runtime" }
+sessionforge-game-runtime = { version = "0.1.0", path = "../game-runtime" }
