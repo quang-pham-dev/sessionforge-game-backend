@@ -72,6 +72,14 @@ state transitions deterministic, expose a bounded snapshot, define explicit
 terminal results, then add validation and replay tests before wiring the mode
 into the session service. See [`docs/development/game-mode-guide.md`](docs/development/game-mode-guide.md).
 
+## Release and operations
+
+Create semantic-version tags such as `v0.1.0` to trigger the release workflow.
+It publishes versioned Go/Rust images to GHCR with BuildKit provenance and
+SBOM metadata. The provider-neutral production reference is in
+[`deployments/production/`](deployments/production/README.md); recovery
+procedures are in [`docs/operations/disaster-recovery.md`](docs/operations/disaster-recovery.md).
+
 ## License
 
 Apache-2.0. See [`LICENSE`](LICENSE).

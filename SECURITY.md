@@ -28,3 +28,12 @@ reproduction, affected commit, impact, and a suggested mitigation if known.
   active.
 - Refresh-token and signing-key rotation are not yet production features and
   must not be implied by the current access-token flow.
+
+## Release security
+
+- CI runs Go vulnerability, filesystem, secret, and Cargo license/advisory
+  scans.
+- Release images are published only from semantic-version tags and include
+  BuildKit provenance and SBOM attestations.
+- Production deployments must pin an immutable image version and inject
+  secrets through the platform secret manager.

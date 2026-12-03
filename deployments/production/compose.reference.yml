@@ -1,0 +1,88 @@
+name: sessionforge-production-reference
+
+services:
+  identity:
+    image: ${SESSIONFORGE_IMAGE_PREFIX:?set image prefix}-identity:${SESSIONFORGE_VERSION:?set version}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set database URL}
+      IDENTITY_STORAGE: postgres
+      SESSIONFORGE_JWT_SECRET: ${SESSIONFORGE_JWT_SECRET:?set JWT secret}
+      IDENTITY_GRPC_ADDR: 0.0.0.0:7001
+      IDENTITY_HTTP_PORT: "8081"
+    expose: ["7001", "8081"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8081/health/ready >/dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  matchmaking:
+    image: ${SESSIONFORGE_IMAGE_PREFIX:?set image prefix}-matchmaking:${SESSIONFORGE_VERSION:?set version}
+    environment:
+      REDIS_URL: ${REDIS_URL:?set Redis URL}
+      MATCHMAKING_GRPC_ADDR: 0.0.0.0:7002
+      MATCHMAKING_HTTP_ADDR: 0.0.0.0:8082
+    expose: ["7002", "8082"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 7002"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  session:
+    image: ${SESSIONFORGE_IMAGE_PREFIX:?set image prefix}-session:${SESSIONFORGE_VERSION:?set version}
+    environment:
+      SESSION_BIND_ADDR: 0.0.0.0:9000
+      SESSION_GRPC_ADDR: 0.0.0.0:7003
+      SESSION_HTTP_ADDR: 0.0.0.0:8083
+      SESSION_PUBLIC_ENDPOINT: ${SESSION_PUBLIC_ENDPOINT:?set public session endpoint}
+      KAFKA_BROKERS: ${KAFKA_BROKERS:?set Kafka brokers}
+      KAFKA_RESULTS_TOPIC: sessionforge.dungeon-results.v1
+    expose: ["9000", "7003", "8083"]
+    restart: unless-stopped
+    depends_on:
+      matchmaking: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 7003"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  gateway:
+    image: ${SESSIONFORGE_IMAGE_PREFIX:?set image prefix}-gateway:${SESSIONFORGE_VERSION:?set version}
+    environment:
+      SESSIONFORGE_JWT_SECRET: ${SESSIONFORGE_JWT_SECRET:?set JWT secret}
+      IDENTITY_GRPC_ADDR: identity:7001
+      MATCHMAKING_GRPC_ADDR: matchmaking:7002
+      SESSION_GRPC_ADDR: session:7003
+      SERVICE_CALL_TIMEOUT: ${SERVICE_CALL_TIMEOUT:-2s}
+    ports:
+      - "${GATEWAY_HTTP_PORT:-8080}:8080"
+    restart: unless-stopped
+    depends_on:
+      identity: {condition: service_healthy}
+      matchmaking: {condition: service_healthy}
+      session: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8080/health/ready >/dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  progression:
+    image: ${SESSIONFORGE_IMAGE_PREFIX:?set image prefix}-progression:${SESSIONFORGE_VERSION:?set version}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set database URL}
+      KAFKA_BROKERS: ${KAFKA_BROKERS:?set Kafka brokers}
+      PROGRESSION_HTTP_ADDR: 0.0.0.0:8084
+    restart: unless-stopped
+
+  economy:
+    image: ${SESSIONFORGE_IMAGE_PREFIX:?set image prefix}-economy:${SESSIONFORGE_VERSION:?set version}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set database URL}
+      KAFKA_BROKERS: ${KAFKA_BROKERS:?set Kafka brokers}
+      ECONOMY_HTTP_ADDR: 0.0.0.0:8085
+    restart: unless-stopped

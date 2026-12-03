@@ -22,3 +22,13 @@ Explain the behavior change, affected contracts, tests run, infrastructure
 requirements, and known verification limits. New protocol fields require
 compatibility notes and a versioning decision. Do not include secrets, local
 logs, generated build output, or unrelated formatting changes.
+
+## Issues and labels
+
+Use `bug` for reproducible incorrect behavior, `security` for private
+vulnerabilities, `good first issue` for bounded tasks with a clear test seam,
+and `game-mode` for new deterministic gameplay modes. A good first issue must
+state the expected behavior, affected package, and verification command.
+
+New modes should follow [`docs/development/game-mode-guide.md`](docs/development/game-mode-guide.md)
+and include registry, replay, validation, and determinism tests.

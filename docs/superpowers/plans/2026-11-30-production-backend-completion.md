@@ -308,11 +308,11 @@ from an earlier task is still unverified.
 - Modify: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`
 - Create: `CHANGELOG.md`
 
-- [ ] Add semantic versioning, changelog automation, container image publishing, and release provenance.
-- [ ] Add dependency, license, secret, and container scanning.
-- [ ] Document production topology, secret management, scaling, backups, restore, and rollback.
-- [ ] Add contributor labels, good-first-issue guidance, and a new-game-mode tutorial.
-- [ ] Run a clean-clone verification from the release artifact.
+- [x] Add semantic versioning, changelog automation, container image publishing, and release provenance.
+- [x] Add dependency, license, secret, and container scanning.
+- [x] Document production topology, secret management, scaling, backups, restore, and rollback.
+- [x] Add contributor labels, good-first-issue guidance, and a new-game-mode tutorial.
+- [x] Run a clean-clone verification from the release artifact.
 - [ ] Commit: `chore: prepare production release workflow`.
 
 ## Completion Criteria
