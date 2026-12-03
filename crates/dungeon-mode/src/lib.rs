@@ -233,14 +233,13 @@ impl GameMode for DungeonMode {
             } => {
                 let index = self.player_index(&player_id)?;
                 self.validate_sequence(index, sequence)?;
-                if enemy_id != 1 || !(1..=100).contains(&damage) {
-                    if !self.enemies.iter().any(|enemy| enemy.enemy_id == enemy_id)
-                        || !(1..=100).contains(&damage)
-                    {
-                        return Err(GameError::InvalidCommand(
-                            "attack target or damage is invalid".into(),
-                        ));
-                    }
+                if (enemy_id != 1 || !(1..=100).contains(&damage))
+                    && (!self.enemies.iter().any(|enemy| enemy.enemy_id == enemy_id)
+                        || !(1..=100).contains(&damage))
+                {
+                    return Err(GameError::InvalidCommand(
+                        "attack target or damage is invalid".into(),
+                    ));
                 }
                 if let Some(last_attack_at) = self.players[index].last_attack_at {
                     if self.elapsed_ms.saturating_sub(last_attack_at)

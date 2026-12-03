@@ -2,12 +2,13 @@
 name = "sessionforge-headless-client"
 version = "0.1.0"
 edition = "2021"
+license = "Apache-2.0"
 
 [lib]
 path = "src/lib.rs"
 
 [dependencies]
-sessionforge-dungeon-mode = { path = "../../../crates/dungeon-mode" }
-sessionforge-game-runtime = { path = "../../../crates/game-runtime" }
-sessionforge-matchmaking = { path = "../matchmaking" }
-sessionforge-session = { path = "../session" }
+sessionforge-dungeon-mode = { version = "0.1.0", path = "../../../crates/dungeon-mode" }
+sessionforge-game-runtime = { version = "0.1.0", path = "../../../crates/game-runtime" }
+sessionforge-matchmaking = { version = "0.1.0", path = "../matchmaking" }
+sessionforge-session = { version = "0.1.0", path = "../session" }
