@@ -17,3 +17,8 @@ sessionforge-game-runtime = { path = "../../../crates/game-runtime" }
 tokio = { version = "1.48.0", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tokio-tungstenite = { version = "0.28.0", default-features = false, features = ["connect", "handshake"] }
 tonic = { version = "0.14", features = ["transport"] }
+
+[[bench]]
+name = "session_load"
+path = "../../../benchmarks/session_load.rs"
+harness = false

@@ -3,6 +3,8 @@ name: sessionforge-dev
 services:
   postgres:
     image: postgres:16-alpine
+    cpus: 1.0
+    mem_limit: 1g
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-sessionforge}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sessionforge_dev_only}
@@ -17,6 +19,8 @@ services:
 
   redis:
     image: redis:7-alpine
+    cpus: 0.5
+    mem_limit: 256m
     ports:
       - "6379:6379"
     healthcheck:
@@ -27,6 +31,8 @@ services:
 
   kafka:
     image: apache/kafka:4.4.0
+    cpus: 1.0
+    mem_limit: 1g
     ports:
       - "9092:9092"
     environment:
@@ -68,6 +74,8 @@ services:
         done
 
   identity:
+    cpus: 1.0
+    mem_limit: 512m
     build:
       context: ..
       dockerfile: deployments/docker/Dockerfile.golang
@@ -92,6 +100,8 @@ services:
       start_period: 10s
 
   progression:
+    cpus: 1.0
+    mem_limit: 512m
     build:
       context: ..
       dockerfile: deployments/docker/Dockerfile.golang
@@ -114,6 +124,8 @@ services:
       start_period: 10s
 
   economy:
+    cpus: 1.0
+    mem_limit: 512m
     build:
       context: ..
       dockerfile: deployments/docker/Dockerfile.golang
@@ -136,6 +148,8 @@ services:
       start_period: 10s
 
   matchmaking:
+    cpus: 1.0
+    mem_limit: 512m
     build:
       context: ..
       dockerfile: deployments/docker/Dockerfile.rust
@@ -156,6 +170,8 @@ services:
       start_period: 10s
 
   session:
+    cpus: 1.0
+    mem_limit: 512m
     build:
       context: ..
       dockerfile: deployments/docker/Dockerfile.rust
@@ -184,6 +200,8 @@ services:
       start_period: 10s
 
   gateway:
+    cpus: 1.0
+    mem_limit: 512m
     build:
       context: ..
       dockerfile: deployments/docker/Dockerfile.golang
@@ -191,6 +209,7 @@ services:
         SERVICE: go-gateway
     environment:
       SESSIONFORGE_JWT_SECRET: ${SESSIONFORGE_JWT_SECRET:-replace-with-at-least-32-local-development-bytes}
+      SESSIONFORGE_AUTH_RATE_LIMIT: ${SESSIONFORGE_AUTH_RATE_LIMIT:-10}
       IDENTITY_GRPC_ADDR: identity:7001
       MATCHMAKING_GRPC_ADDR: matchmaking:7002
       SESSION_GRPC_ADDR: session:7003

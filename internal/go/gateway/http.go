@@ -65,6 +65,16 @@ func NewDistributedServer(
 	matchmakingClient matchmakingService,
 	sessionClient sessionService,
 ) *Server {
+	return NewDistributedServerWithAuthLimit(identityService, tokens, matchmakingClient, sessionClient, 10)
+}
+
+func NewDistributedServerWithAuthLimit(
+	identityService credentialService,
+	tokens *identity.TokenManager,
+	matchmakingClient matchmakingService,
+	sessionClient sessionService,
+	authLimit int,
+) *Server {
 	authority, ok := identityService.(tokenAuthority)
 	if !ok {
 		authority = localTokenAuthority{tokens: tokens}
@@ -75,7 +85,7 @@ func NewDistributedServer(
 		authority:   authority,
 		matchmaking: matchmakingClient,
 		session:     sessionClient,
-		authLimiter: newAuthRateLimiter(10, time.Minute),
+		authLimiter: newAuthRateLimiter(authLimit, time.Minute),
 	}
 }
 

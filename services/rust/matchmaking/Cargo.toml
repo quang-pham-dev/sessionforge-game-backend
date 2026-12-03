@@ -11,3 +11,8 @@ redis = { version = "1.8.3", default-features = false }
 sessionforge-contracts = { path = "../../../crates/contracts" }
 tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync"] }
 tonic = { version = "0.14", features = ["transport"] }
+
+[[bench]]
+name = "matchmaking_load"
+path = "../../../benchmarks/matchmaking_load.rs"
+harness = false

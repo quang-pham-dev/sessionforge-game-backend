@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -38,11 +39,16 @@ func main() {
 		log.Fatal(err)
 	}
 	defer sessionClient.Close()
-	server := gateway.NewDistributedServer(
+	authLimit := 10
+	if configuredLimit, err := strconv.Atoi(os.Getenv("SESSIONFORGE_AUTH_RATE_LIMIT")); err == nil && configuredLimit > 0 {
+		authLimit = configuredLimit
+	}
+	server := gateway.NewDistributedServerWithAuthLimit(
 		clients.NewIdentityProvider(identityClient),
 		identity.NewTokenManager(secret, "sessionforge-identity", "sessionforge-gateway", time.Hour),
 		matchmakingClient,
 		sessionClient,
+		authLimit,
 	)
 	httpServer := &http.Server{Addr: ":8080", Handler: server.Handler()}
 	go func() {

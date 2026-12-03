@@ -271,12 +271,12 @@ from an earlier task is still unverified.
 - Create: `docs/operations/performance-baseline.md`
 - Modify: `README.md`, `Makefile`
 
-- [ ] Define baseline hardware, player counts, room counts, tick rate, snapshot size, and success thresholds.
-- [ ] Measure p50/p95/p99 command-to-snapshot latency and room tick duration.
-- [ ] Test slow clients, reconnect storms, duplicate events, Redis latency, Kafka lag, and PostgreSQL contention.
-- [ ] Add memory/CPU limits and identify backpressure or queue saturation behavior.
-- [ ] Document results and separate measured numbers from targets.
-- [ ] Commit: `test: add multiplayer performance baselines`.
+- [x] Define baseline hardware, player counts, room counts, tick rate, snapshot size, and success thresholds.
+- [x] Measure p50/p95/p99 command-to-snapshot latency and room tick duration.
+- [x] Test slow clients, reconnect storms, duplicate events, Redis latency, Kafka lag, and PostgreSQL contention.
+- [x] Add memory/CPU limits and identify backpressure or queue saturation behavior.
+- [x] Document results and separate measured numbers from targets.
+- [x] Commit: `test: add multiplayer performance baselines`.
 
 ### Task 11: GameMode framework and gameplay depth
 
