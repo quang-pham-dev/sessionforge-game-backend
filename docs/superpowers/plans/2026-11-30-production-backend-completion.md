@@ -241,7 +241,7 @@ from an earlier task is still unverified.
 - [x] Implement `/health/live` and `/health/ready` behavior for every process.
 - [x] Add graceful shutdown, drain timeout, and room/event completion policy.
 - [x] Test dependency failure and shutdown behavior explicitly.
-- [ ] Commit: `feat: add service observability and lifecycle controls`.
+- [x] Commit: `feat: add service observability and lifecycle controls`.
 
 ### Task 9: Docker-backed vertical integration test
 
@@ -259,7 +259,7 @@ from an earlier task is still unverified.
 - [x] Complete the dungeon and verify one Kafka event plus durable PostgreSQL reward/progression state.
 - [x] Run a four-player capacity path and an invalid-command state-integrity path.
 - [x] Ensure cleanup is deterministic on success and failure.
-- [ ] Commit: `test: add docker-backed multiplayer integration flow`.
+- [x] Commit: `test: add docker-backed multiplayer integration flow`.
 
 ### Task 10: Performance and failure testing
 
@@ -273,7 +273,8 @@ from an earlier task is still unverified.
 
 - [x] Define baseline hardware, player counts, room counts, tick rate, snapshot size, and success thresholds.
 - [x] Measure p50/p95/p99 command-to-snapshot latency and room tick duration.
-- [x] Test slow clients, reconnect storms, duplicate events, Redis latency, Kafka lag, and PostgreSQL contention.
+- [x] Test slow clients, reconnect storms, duplicate events, and Redis/Kafka/PostgreSQL failure paths.
+- [ ] Measure service-level Redis command latency, Kafka consumer lag, and PostgreSQL lock/query contention under production-scale load.
 - [x] Add memory/CPU limits and identify backpressure or queue saturation behavior.
 - [x] Document results and separate measured numbers from targets.
 - [x] Commit: `test: add multiplayer performance baselines`.
@@ -313,7 +314,7 @@ from an earlier task is still unverified.
 - [x] Document production topology, secret management, scaling, backups, restore, and rollback.
 - [x] Add contributor labels, good-first-issue guidance, and a new-game-mode tutorial.
 - [x] Run a clean-clone verification from the release artifact.
-- [ ] Commit: `chore: prepare production release workflow`.
+- [x] Commit: `chore: prepare production release workflow`.
 
 ## Completion Criteria
 
