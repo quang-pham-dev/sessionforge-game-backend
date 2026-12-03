@@ -1,4 +1,4 @@
-# Contributing to SessionForge
+# Contributing to SessionForge Game Backend
 
 Thank you for contributing. Read the [PRD](docs/prd.md), architecture docs,
 and `AGENTS.md` before changing service boundaries.

@@ -1,4 +1,4 @@
-# SessionForge
+# SessionForge Game Backend
 
 An open-source authoritative multiplayer game backend framework built with Go
 and Rust.

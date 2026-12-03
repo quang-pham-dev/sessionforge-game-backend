@@ -202,15 +202,16 @@ The MVP is successful when a new contributor can, from a clean checkout:
 The repository name should not be `game`: it is too broad, difficult to search,
 and does not communicate the project's backend/session focus.
 
-### Recommended working name: `sessionforge`
+### Recommended repository name: `sessionforge-game-backend`
 
 **Product name:** SessionForge
-**Repository:** `sessionforge`
+**Repository:** `sessionforge-game-backend`
 **Tagline:** *An open-source authoritative multiplayer game backend framework built with Go and Rust.*
 
 Why it fits:
 
-- “Session” reflects room-based multiplayer without locking the project to dungeons.
+- “SessionForge” remains the product identity and reflects room-based multiplayer without locking the project to dungeons.
+- “Game Backend” makes the repository scope explicit: gateway, identity, matchmaking, realtime sessions, and durable game services.
 - “Forge” communicates a framework for building multiple games.
 - It does not privilege Go or Rust in the public identity.
 - It remains valid if persistent worlds or additional transports are added later.
