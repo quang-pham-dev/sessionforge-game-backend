@@ -74,8 +74,7 @@ async fn main() {
         .grpc_addr
         .parse()
         .expect("SESSION_GRPC_ADDR must be a valid socket address");
-    let grpc_service =
-        SessionGrpcService::new(config.public_endpoint.clone(), 4).into_server();
+    let grpc_service = SessionGrpcService::new(config.public_endpoint.clone(), 4).into_server();
     tokio::spawn(async move {
         if let Err(error) = Server::builder()
             .add_service(grpc_service)
