@@ -290,12 +290,12 @@ from an earlier task is still unverified.
 - Modify: `docs/development/game-mode-guide.md`
 - Create: replay/determinism tests for each mode
 
-- [ ] Add mode metadata, configuration, registry, and version compatibility rules.
-- [ ] Expand dungeon rules with spatial combat, multiple enemies, player death, party wipe, cooldowns, and deterministic loot.
-- [ ] Add a second minimal example mode to prove the framework is reusable beyond dungeon gameplay.
-- [ ] Define replay input format and deterministic state hash checks.
-- [ ] Document how contributors add a mode without changing session infrastructure.
-- [ ] Commit: `feat: expand reusable gamemode framework`.
+- [x] Add mode metadata, configuration, registry, and version compatibility rules.
+- [x] Expand dungeon rules with spatial combat, multiple enemies, player death, party wipe, cooldowns, and deterministic loot.
+- [x] Add a second minimal example mode to prove the framework is reusable beyond dungeon gameplay.
+- [x] Define replay input format and deterministic state hash checks.
+- [x] Document how contributors add a mode without changing session infrastructure.
+- [x] Commit: `feat: expand reusable gamemode framework`.
 
 ### Task 12: Release, deployment, and contributor maturity
 

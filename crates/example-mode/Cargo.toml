@@ -1,0 +1,10 @@
+[package]
+name = "sessionforge-example-mode"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+sessionforge-game-runtime = { path = "../game-runtime" }

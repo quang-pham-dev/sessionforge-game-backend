@@ -102,11 +102,7 @@ impl Room {
             },
         );
         if self.members.len() == 2 {
-            let players = self
-                .members
-                .keys()
-                .map(String::as_str)
-                .collect::<Vec<_>>();
+            let players = self.members.keys().map(String::as_str).collect::<Vec<_>>();
             self.game = DungeonMode::new([players[0], players[1]]);
         }
         self.status = if self.members.len() >= 2 {
@@ -180,6 +176,11 @@ impl Room {
         let player_id = match &command {
             DungeonCommand::Move { player_id, .. } | DungeonCommand::Attack { player_id, .. } => {
                 player_id
+            }
+            DungeonCommand::EnemyAttack { .. } => {
+                return Err(RoomError::Game(GameError::InvalidCommand(
+                    "enemy attacks are server-side".into(),
+                )))
             }
         };
         if !self.members.contains_key(player_id) {

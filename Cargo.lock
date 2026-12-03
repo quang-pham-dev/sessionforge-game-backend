@@ -1162,6 +1162,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "sessionforge-example-mode"
+version = "0.1.0"
+dependencies = [
+ "sessionforge-game-runtime",
+]
+
+[[package]]
 name = "sessionforge-game-runtime"
 version = "0.1.0"
 

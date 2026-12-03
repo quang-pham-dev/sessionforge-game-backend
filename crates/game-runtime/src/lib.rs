@@ -1,5 +1,11 @@
 //! Shared deterministic runtime contracts for authoritative game modes.
 
+pub mod registry;
+
+pub use registry::{
+    ModeConfig, ModeMetadata, ModeRegistry, RegisteredMode, ReplayLog, ReplayRecord,
+};
+
 pub trait GameMode {
     type Command;
     type Snapshot: Clone + PartialEq;

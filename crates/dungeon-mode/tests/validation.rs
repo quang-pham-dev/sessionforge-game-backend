@@ -1,8 +1,18 @@
-use sessionforge_dungeon_mode::{DungeonCommand, DungeonMode, DungeonResult, DungeonSnapshot};
+use sessionforge_dungeon_mode::{
+    DungeonCommand, DungeonConfig, DungeonMode, DungeonResult, DungeonSnapshot,
+};
 use sessionforge_game_runtime::{GameError, GameMode};
 
 fn mode() -> DungeonMode {
     DungeonMode::new(["player-a", "player-b"])
+}
+
+#[test]
+fn dungeon_metadata_declares_compatible_room_limits() {
+    let metadata = DungeonMode::metadata();
+    assert_eq!(metadata.mode_id, "coop-dungeon");
+    assert_eq!(metadata.version, 1);
+    assert_eq!((metadata.min_players, metadata.max_players), (2, 4));
 }
 
 #[test]
@@ -143,3 +153,88 @@ fn snapshots_are_stable_and_include_authoritative_state() {
 }
 
 fn _snapshot_type_is_explicit(_: DungeonSnapshot) {}
+
+#[test]
+fn configured_dungeon_requires_all_enemies_and_emits_seeded_loot() {
+    let config = DungeonConfig::new(7, vec![100, 40]);
+    let mut game = DungeonMode::new_with_config(["player-a", "player-b"], config.clone());
+    assert_eq!(game.snapshot().enemies.len(), 2);
+
+    game.apply_command(DungeonCommand::Attack {
+        player_id: "player-a".into(),
+        sequence: 0,
+        enemy_id: 1,
+        damage: 100,
+    })
+    .unwrap();
+    assert!(game.terminal_result().is_none());
+    game.apply_command(DungeonCommand::Attack {
+        player_id: "player-b".into(),
+        sequence: 0,
+        enemy_id: 2,
+        damage: 40,
+    })
+    .unwrap();
+
+    assert_eq!(
+        game.terminal_result(),
+        Some(DungeonResult::Completed { reward_points: 140 })
+    );
+    assert_eq!(
+        game.snapshot().loot,
+        DungeonMode::new_with_config(["player-a", "player-b"], config).preview_loot()
+    );
+}
+
+#[test]
+fn configured_dungeon_rejects_attack_during_cooldown() {
+    let config = DungeonConfig::new(7, vec![100]).with_attack_cooldown(1_000);
+    let mut game = DungeonMode::new_with_config(["player-a", "player-b"], config);
+    game.apply_command(DungeonCommand::Attack {
+        player_id: "player-a".into(),
+        sequence: 0,
+        enemy_id: 1,
+        damage: 10,
+    })
+    .unwrap();
+    assert!(matches!(
+        game.apply_command(DungeonCommand::Attack {
+            player_id: "player-a".into(),
+            sequence: 1,
+            enemy_id: 1,
+            damage: 10,
+        }),
+        Err(GameError::InvalidCommand(message)) if message.contains("cooldown")
+    ));
+    game.tick(1_000);
+    game.apply_command(DungeonCommand::Attack {
+        player_id: "player-a".into(),
+        sequence: 1,
+        enemy_id: 1,
+        damage: 10,
+    })
+    .unwrap();
+}
+
+#[test]
+fn enemy_attack_can_kill_players_and_party_wipe_terminates() {
+    let mut game = DungeonMode::new_with_config(
+        ["player-a", "player-b"],
+        DungeonConfig::new(7, vec![100]).with_player_health(20),
+    );
+    for target in ["player-a", "player-b"] {
+        game.apply_command(DungeonCommand::EnemyAttack {
+            enemy_id: 1,
+            target_player_id: target.into(),
+            damage: 20,
+        })
+        .unwrap();
+    }
+    assert_eq!(
+        game.terminal_result(),
+        Some(DungeonResult::Failed {
+            reason: "party_wipe"
+        })
+    );
+    assert!(game.snapshot().players.iter().all(|player| player.dead));
+}
