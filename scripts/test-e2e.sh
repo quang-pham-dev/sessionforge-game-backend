@@ -32,5 +32,8 @@ fi
 
 if [[ -d "$root_dir/.cargo-home" ]]; then
   export CARGO_HOME="$root_dir/.cargo-home"
+  cargo_test_args=(--offline)
+else
+  cargo_test_args=()
 fi
-cargo test -p sessionforge-headless-client --test co_op_dungeon --offline
+cargo test -p sessionforge-headless-client --test co_op_dungeon "${cargo_test_args[@]}"
