@@ -1,46 +1,52 @@
 # Runbook: Local Development
 
-## Preconditions
+**Status:** Implemented
 
-- Docker and Docker Compose are available.
-- Go, Rust, and protobuf tooling match repository requirements.
-- `.env` is copied from `.env.example` and contains development-only values.
+## Prerequisites
+
+- Docker and Docker Compose v2+ are running.
+- Go `1.26+` and Rust `stable` match [`docs/development/setup.md`](../development/setup.md).
+- `.env` is copied from [`.env.example`](../../.env.example) and contains development-only values.
 
 ## Procedure
 
-1. Run `./scripts/start-dev.sh` to build and start the complete Compose stack.
-2. Run `make readiness` and confirm PostgreSQL, Redis, and Kafka are ready.
-3. Run migrations and contract generation.
-4. Run the readiness and Docker-backed co-op integration profiles.
-5. Run the deterministic headless client scenario with `make test-e2e`.
-6. Run `./scripts/stop-dev.sh` after the test.
+1. Build and start the full Compose stack:
+   ```bash
+   ./scripts/start-dev.sh
+   ```
+2. Verify that PostgreSQL, Redis, Kafka, and all six services report healthy:
+   ```bash
+   make readiness
+   ```
+3. Run the automated Docker-backed readiness, co-op dungeon, and headless end-to-end flow:
+   ```bash
+   make test-e2e-docker
+   ```
+   *(Set `SESSIONFORGE_DOCKER_E2E_KEEP_STACK=1` to keep the Compose stack running after the test exits.)*
+4. Or run the deterministic offline headless scenario without Docker:
+   ```bash
+   make test-e2e
+   ```
+5. Stop and clean up the local stack when finished:
+   ```bash
+   ./scripts/stop-dev.sh
+   ```
 
-The Docker-backed co-op profile uses the host-published session endpoint at
-`ws://127.0.0.1:9000` and verifies registration, matchmaking, WebSocket auth
-and join, reconnect snapshot recovery, invalid-command rejection, terminal
-completion, and durable rewards for both players.
+The Docker-backed co-op profile uses the host-published session endpoint at `ws://127.0.0.1:9000` and verifies registration, matchmaking, WebSocket auth and join, reconnect snapshot recovery, invalid-command rejection, terminal completion, and durable rewards for both players.
 
-Use `make test-e2e-docker` to run the reproducible Docker-backed readiness and
-co-op profiles followed by the deterministic headless checks. The script
-stops the Compose stack on exit unless `SESSIONFORGE_DOCKER_E2E_KEEP_STACK=1`
-is set.
+## Kafka Result-Flow Verification
 
-## Kafka result-flow verification
-
-The Compose stack creates the result, retry, and dead-letter topics through the
-one-shot `kafka-init` service. Verify the real Kafka adapter with:
+The Compose stack creates `sessionforge.dungeon-results.v1`, `.retry`, and `.dlq` via the one-shot `kafka-init` service. Verify the real Kafka adapter against a running stack:
 
 ```bash
-KAFKA_BROKERS=localhost:9092 \\
-SESSIONFORGE_KAFKA_INTEGRATION=1 \\
+KAFKA_BROKERS=localhost:9092 \
+SESSIONFORGE_KAFKA_INTEGRATION=1 \
 go test ./tests/integration -run TestKafkaResultsAreAppliedExactlyOnceAcrossDuplicateDelivery -count=1 -v
 ```
 
-The test publishes the same room terminal event twice and expects one logical
-progression/reward application. A consumer group restart must preserve the
-same idempotency result through `processed_game_events`.
+This test publishes the same terminal room event twice and verifies exactly one logical progression/reward application, including across consumer group restarts via `processed_game_events`.
 
-## Expected result
+## Failure Signals & Cleanup
 
-The headless client completes a two-player dungeon and verifies one durable
-reward application.
+- If `make readiness` shows an unhealthy service, inspect logs via `docker compose --env-file .env -f deployments/docker-compose.yml logs <service>` and consult [`dependency-failure.md`](dependency-failure.md).
+- Always clean up with `./scripts/stop-dev.sh`; avoid `docker compose down -v` unless you intentionally want to wipe local PostgreSQL data.

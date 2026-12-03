@@ -1,16 +1,16 @@
 # Runbooks
 
-Runbooks describe operational procedures with observable checks and safe
-recovery steps. They are written for local development first and may later gain
-production variants.
+Runbooks provide repeatable operational procedures with observable checks, failure signals, and safe recovery steps.
 
-## Runbooks
+## Runbook Index
 
-- `local-development.md` — start, verify, and stop the local stack.
-- `dependency-failure.md` — diagnose PostgreSQL, Redis, or Kafka readiness failures.
-- `kafka-consumer-recovery.md` — inspect lag, retry failed events, and verify idempotency.
-- `session-service-restart.md` — understand active-room impact and safe restart behavior.
-- `database-migration.md` — apply and verify PostgreSQL migrations.
+| Runbook | When to Use |
+| --- | --- |
+| [`local-development.md`](local-development.md) | Starting, verifying, and stopping the local Compose stack and Kafka flow |
+| [`authentication.md`](authentication.md) | Verifying JWT configuration, PostgreSQL revocations, and diagnosing `401` outages |
+| [`database-migration.md`](database-migration.md) | Applying, verifying, and rolling out forward-only PostgreSQL migrations |
+| [`dependency-failure.md`](dependency-failure.md) | Diagnosing and recovering PostgreSQL, Redis, or Kafka readiness failures |
+| [`kafka-consumer-recovery.md`](kafka-consumer-recovery.md) | Inspecting consumer lag, retry/DLQ events, and safely replaying terminal results |
+| [`session-service-restart.md`](session-service-restart.md) | Handling active-room impact during Rust Session restarts |
 
-Each runbook must include prerequisites, commands, expected output, failure
-signals, recovery, and rollback/cleanup notes.
+Each runbook documents prerequisites, verification commands, expected signals, recovery actions, and rollback/cleanup safety rules.

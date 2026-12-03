@@ -1,14 +1,15 @@
 # Development Guides
 
-This folder is for contributors who build, test, or extend the framework.
+This directory is for contributors who build, test, debug, or extend SessionForge.
 
-## Documents
+## Guides
 
-- `setup.md` — toolchains and local prerequisites.
-- `testing.md` — unit, integration, end-to-end, and load-test strategy.
-- `game-mode-guide.md` — how to implement a new Rust `GameMode`.
-- `contracts.md` — how to change protobuf and generated code safely.
-- `debugging.md` — correlation IDs, logs, and common local failures.
+| Document | Focus |
+| --- | --- |
+| [`setup.md`](setup.md) | Required toolchains, environment variables, and verified local workflows |
+| [`testing.md`](testing.md) | Unit, integration, headless E2E, Docker E2E, and benchmark matrix |
+| [`game-mode-guide.md`](game-mode-guide.md) | Step-by-step guide to implementing and registering a deterministic Rust `GameMode` |
+| [`contracts.md`](contracts.md) | Safely editing Protobuf definitions, regenerating code, and verifying compatibility |
+| [`debugging.md`](debugging.md) | Correlation IDs, readiness/metrics inspection, and diagnosing local failures |
 
-All guides must distinguish tests that run without infrastructure from tests
-that require Docker services.
+All guides explicitly distinguish checks that run offline without external infrastructure from checks that require Docker Compose (PostgreSQL, Redis, and Kafka).

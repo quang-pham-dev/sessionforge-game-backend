@@ -1,17 +1,16 @@
 # Architecture Documentation
 
-This folder explains how the system is shaped and how runtime responsibilities
-are divided. It describes the target architecture; implementation details must
-remain consistent with the PRD and accepted ADRs.
+This folder explains how SessionForge is structured and how runtime, storage, and failure responsibilities are divided across Go and Rust services. Implementation changes must remain consistent with [`docs/prd.md`](../prd.md) and accepted ADRs under [`docs/adr/`](../adr/README.md).
 
 ## Documents
 
-- `system-overview.md` — context and container-level architecture.
-- `service-boundaries.md` — responsibilities, dependencies, and ownership.
-- `runtime-flows.md` — authentication, matchmaking, room, reconnect, and result flows.
-- `data-ownership.md` — PostgreSQL, Redis, in-memory state, and Kafka ownership.
-- `realtime-model.md` — ticks, commands, snapshots, sequencing, and reconnect.
-- `event-driven-model.md` — topics, delivery, retries, idempotency, and evolution.
+| Document | Focus |
+| --- | --- |
+| [`system-overview.md`](system-overview.md) | Context, runtime planes, container topology, and consistency boundaries |
+| [`service-boundaries.md`](service-boundaries.md) | Language ownership, responsibilities, anti-responsibilities, and dependency rules |
+| [`runtime-flows.md`](runtime-flows.md) | End-to-end authentication, matchmaking, room execution, reconnect, and reward flows |
+| [`data-ownership.md`](data-ownership.md) | PostgreSQL, Redis, in-memory room state, and Kafka ownership invariants |
+| [`realtime-model.md`](realtime-model.md) | Room actor loop, commands, snapshots, backpressure, and reconnect invariants |
+| [`event-driven-model.md`](event-driven-model.md) | Kafka event envelope, delivery semantics, idempotency, retries, and dead-lettering |
 
-Architecture changes require an ADR when they change a service boundary,
-contract, persistence model, or operational requirement.
+Architecture changes require a new ADR in [`docs/adr/`](../adr/README.md) whenever they change a service boundary, public/internal contract model, persistence owner, or operational assumption.

@@ -1,7 +1,7 @@
 # Product Requirements Document
 
-**Status:** Accepted for MVP planning
-**License target:** Apache-2.0
+**Status:** Implemented (MVP vertical slice); Milestone 3 planned
+**License:** Apache-2.0
 **Primary audience:** Game backend engineers, game developers, students, and open-source contributors
 
 ## 1. Product summary
@@ -197,12 +197,11 @@ The MVP is successful when a new contributor can, from a clean checkout:
 7. Run the relevant unit/integration/end-to-end checks.
 8. Add a small `GameMode` rule without modifying identity or economy ownership.
 
-## 11. Naming recommendation
+## 11. Project Identity and Naming
 
-The repository name should not be `game`: it is too broad, difficult to search,
-and does not communicate the project's backend/session focus.
+**Status:** Finalized (`sessionforge-game-backend`)
 
-### Recommended repository name: `sessionforge-game-backend`
+The repository was named `sessionforge-game-backend` rather than a generic name such as `game` so its scope and backend/session focus are clear to open-source contributors.
 
 **Product name:** SessionForge
 **Repository:** `sessionforge-game-backend`
@@ -216,16 +215,7 @@ Why it fits:
 - It does not privilege Go or Rust in the public identity.
 - It remains valid if persistent worlds or additional transports are added later.
 
-### Alternatives
-
-- `game-foundry` — clearest meaning, but more generic.
-- `matchforge` — strong realtime identity, narrower than the full platform.
-- `realmforge` — memorable, but implies persistent worlds earlier than intended.
-- `playgrid` — concise and friendly, but less explicit about backend infrastructure.
-- `arcforge` — short and brandable, but requires more explanation.
-
-These names are suggestions only; GitHub, package registry, domain, and trademark
-availability must be checked before the first public release.
+*(Historical alternatives evaluated during initial planning included `game-foundry`, `matchforge`, `realmforge`, `playgrid`, and `arcforge`.)*
 
 ## 12. Release strategy
 
@@ -250,13 +240,18 @@ Evaluate scaling, session placement, richer economy/inventory, reconnect across
 nodes, alternative transports, and optional distributed storage based on real
 use cases.
 
-## 13. Decisions still requiring ADRs
+## 13. Architecture Decision Record Status
 
-- Go/Rust workload boundary.
-- Room-based authoritative sessions.
-- WebSocket-first transport abstraction.
-- Kafka event backbone and delivery semantics.
-- PostgreSQL/Redis ownership model.
-- `GameMode` extension model.
-- Monorepo and language workspace layout.
+Accepted ADRs under [`docs/adr/`](adr/README.md):
+
+- [x] Go/Rust workload boundary ([ADR 0001](adr/0001-go-rust-workload-boundary.md))
+- [x] Room-based authoritative sessions ([ADR 0002](adr/0002-authoritative-room-sessions.md))
+- [x] WebSocket-first transport abstraction ([ADR 0003](adr/0003-websocket-first-transport.md))
+- [x] Kafka event backbone and delivery semantics ([ADR 0004](adr/0004-kafka-event-backbone.md))
+- [x] PostgreSQL/Redis/in-memory storage ownership model ([ADR 0005](adr/0005-storage-ownership.md))
+
+Pending ADRs for future milestones:
+
+- [ ] `GameMode` extension and versioning governance model
+- [ ] Monorepo and multi-language workspace layout conventions
 

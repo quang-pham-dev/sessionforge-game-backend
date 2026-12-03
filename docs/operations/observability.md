@@ -1,11 +1,10 @@
 # Observability
 
-Every service is expected to emit structured logs with timestamp, level,
-service, version, request ID, and relevant player/room/event IDs. Secrets,
-tokens, passwords, and full credential payloads must never be logged.
+**Status:** Implemented (provider-neutral logs, metrics, and trace context)
 
-The Go services are being migrated to the provider-neutral
-`internal/go/observability` package.
+Every service emits structured logs with timestamp, level, service, version, request ID, and relevant player/room/event IDs. Secrets, tokens, passwords, and full credential payloads must never be logged.
+
+Go services use the provider-neutral `internal/go/observability` package.
 It emits JSON through the standard library `log/slog` API and defines stable
 fields for `service`, `request_id`, `player_id`, `room_id`, `ticket_id`,
 `event_id`, and `protocol_version`. A vendor-specific exporter may be added

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a Security Vulnerability (Private)
+    url: https://github.com/quang-pham-dev/sessionforge-game-backend/security/advisories/new
+    about: Please report security vulnerabilities privately via GitHub Security Advisories instead of opening a public issue.
+  - name: Documentation Hub
+    url: https://github.com/quang-pham-dev/sessionforge-game-backend/blob/main/docs/README.md
+    about: Read the PRD, architecture docs, API specs, development guides, and runbooks before opening an issue.

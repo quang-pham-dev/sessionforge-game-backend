@@ -1,44 +1,52 @@
-# Project Documentation
+# SessionForge Documentation Hub
 
-This directory is the documentation source of truth for the project. The
-documentation is written in English so contributors from different backgrounds
-can learn from and extend the framework.
+This directory is the canonical documentation source of truth for **SessionForge Game Backend**. All documentation is maintained in English so contributors, game developers, and operators can understand, verify, and extend the framework.
 
-## Documentation hierarchy
+## Start by Role
+
+| Role | Recommended Reading Path |
+| --- | --- |
+| **New Contributor** | [`prd.md`](prd.md) → [`architecture/system-overview.md`](architecture/system-overview.md) → [`development/setup.md`](development/setup.md) → [`development/testing.md`](development/testing.md) → [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
+| **Game Developer** | [`api/rest.md`](api/rest.md) → [`api/realtime.md`](api/realtime.md) → [`development/game-mode-guide.md`](development/game-mode-guide.md) → [`reference/glossary.md`](reference/glossary.md) |
+| **Operator / SRE** | [`operations/health-and-readiness.md`](operations/health-and-readiness.md) → [`operations/observability.md`](operations/observability.md) → [`operations/deployment.md`](operations/deployment.md) → [`operations/disaster-recovery.md`](operations/disaster-recovery.md) → [`runbooks/`](runbooks/README.md) |
+| **Coding Agent** | [`AGENTS.md`](../AGENTS.md) (or [`CLAUDE.md`](../CLAUDE.md)) → [`prd.md`](prd.md) → [`architecture/`](architecture/README.md) → [`adr/`](adr/README.md) |
+
+## Documentation Hierarchy
 
 ```text
-PRD
- ├── Architecture
- │    └── ADRs explain important alternatives and decisions
- ├── API and protocol contracts
- ├── Development and testing guides
- ├── Runbooks and operations guides
- └── Reference material and implementation plans
+PRD (Product source of truth)
+ ├── Architecture (System shape, boundaries, data ownership, runtime & event models)
+ │    └── ADRs (Durable decisions, alternatives, consequences, supersession history)
+ ├── API & Protocol Contracts (REST, gRPC, WebSocket, Kafka, compatibility rules)
+ ├── Development Guides (Setup, testing matrix, adding a GameMode, contracts, debugging)
+ ├── Operations & Runbooks (Health, observability, benchmarks, security, deployment, recovery)
+ └── Reference & Design Records (Glossary, historical specs and implementation plans)
 ```
 
-## Directory map
+## Directory Map
 
-- [`prd.md`](prd.md) — product vision, users, requirements, scope, and success criteria.
-- [`architecture/`](architecture/README.md) — system shape, service boundaries, data ownership, and runtime flows.
-- [`adr/`](adr/README.md) — durable architectural decisions and rejected alternatives.
-- [`api/`](api/README.md) — public REST, internal RPC, WebSocket, and Kafka contract documentation.
-- [`development/`](development/README.md) — contributor workflow, testing, and adding a new game mode.
-- [`runbooks/`](runbooks/README.md) — local development and failure-recovery procedures.
-- [`operations/`](operations/README.md) — observability, health, deployment, and capacity guidance.
-- [`reference/`](reference/README.md) — glossary and conceptual reference material.
-- [`superpowers/`](superpowers/) — design specifications and implementation plans used during project development.
+| Section | Contents |
+| --- | --- |
+| [`prd.md`](prd.md) | Product vision, principles, target users, MVP scope, and milestone roadmap |
+| [`architecture/`](architecture/README.md) | System overview, service boundaries, data ownership, runtime flows, realtime & event models |
+| [`adr/`](adr/README.md) | Accepted Architecture Decision Records (`0001`–`0005`) and ADR template |
+| [`api/`](api/README.md) | Public REST, internal gRPC, realtime WebSocket protocol, Kafka events, compatibility |
+| [`development/`](development/README.md) | Local toolchain setup, testing strategy, adding a `GameMode`, contract workflow, debugging |
+| [`operations/`](operations/README.md) | Health/readiness, observability, capacity, performance baselines, deployment, security, DR |
+| [`runbooks/`](runbooks/README.md) | Actionable procedures for local dev, auth, DB migrations, dependency/Kafka/session recovery |
+| [`reference/`](reference/README.md) | Canonical glossary and conceptual terminology |
+| [`superpowers/`](superpowers/README.md) | Historical design specifications and task-by-task implementation plans |
 
-## Documentation rules
+## Documentation Rules
 
-1. Every public behavior must be documented before implementation or in the same change.
-2. Every cross-service decision must have an ADR when it changes a boundary, contract, or operational assumption.
-3. Examples must be runnable or clearly marked as illustrative.
-4. A document must state its scope, assumptions, and status.
-5. Do not hide unresolved product decisions in implementation details.
+1. Update public contract, architecture, and runbook documentation in the same change as behavior changes.
+2. Add a new ADR whenever a change alters a service boundary, contract model, persistence owner, or operational invariant.
+3. Keep examples runnable against the current repository or explicitly mark them as planned/illustrative.
+4. State scope, status, and assumptions clearly; never advertise unverified runtime guarantees.
 
-## Status vocabulary
+## Status Vocabulary
 
-- **Proposed** — open for review.
+- **Proposed** — open for review; not yet binding.
 - **Accepted** — approved and binding for implementation.
-- **Implemented** — verified in the repository.
+- **Implemented** — built and verified in the repository.
 - **Superseded** — replaced by a newer document or ADR.

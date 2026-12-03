@@ -1,14 +1,17 @@
 # Operations Documentation
 
-This folder describes how to observe and operate a deployed system.
+This folder describes how to observe, benchmark, secure, deploy, and recover a running SessionForge deployment.
 
 ## Documents
 
-- `health-and-readiness.md` — endpoint semantics and dependency checks.
-- `observability.md` — logs, metrics, traces, and correlation identifiers.
-- `capacity.md` — room capacity, Kafka partitions, Redis TTLs, and baseline methodology.
-- `deployment.md` — local, single-host, and future multi-node deployment boundaries.
-- `security.md` — secrets, token handling, network exposure, and threat assumptions.
+| Document | Focus |
+| --- | --- |
+| [`health-and-readiness.md`](health-and-readiness.md) | Liveness/readiness HTTP contracts and dependency probes across all six services |
+| [`observability.md`](observability.md) | Structured JSON logs, provider-neutral `/metrics`, trace context, and graceful shutdown |
+| [`capacity.md`](capacity.md) | Capacity planning principles and measurement requirements |
+| [`performance-baseline.md`](performance-baseline.md) | Reproducible in-process benchmarks, measured local numbers, and Docker load tests |
+| [`deployment.md`](deployment.md) | Local Compose vs. provider-neutral production deployment boundaries |
+| [`disaster-recovery.md`](disaster-recovery.md) | Backup scope, restore priorities, Kafka replay safety, and expand/contract rollbacks |
+| [`security.md`](security.md) | Server authority, secret handling, transport boundaries, and input trust assumptions |
 
-Operational claims must include the environment and measurement method. The
-project must not present a local benchmark as a universal production guarantee.
+Operational and performance claims must always include hardware context, workload parameters, and measurement methodology. Local benchmarks are never presented as universal production guarantees.
