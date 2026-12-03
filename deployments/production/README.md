@@ -18,6 +18,8 @@ docker compose -f deployments/production/compose.reference.yml up -d
 
 Put TLS, external authentication/rate limiting, network policy, resource
 limits, autoscaling, and persistent volume policy at the platform boundary.
-Use one stable image version for all services during a rollout. Roll back by
-restoring the previous image version and keeping the database migration
-compatibility window open.
+Use one stable image version for all services during a rollout. The reference
+file uses release version tags; production registries should enforce tag
+immutability or replace each tag with its published image digest before
+deployment. Roll back by restoring the previous image version or digest and
+keeping the database migration compatibility window open.

@@ -23,7 +23,9 @@
 2. Confirm `IDENTITY_STORAGE=postgres` in production-like environments.
 3. Confirm migration `003_auth_revocations.sql` is applied.
 4. If Identity cannot reach PostgreSQL, token validation fails closed and the
-   Gateway returns an unavailable response for authenticated requests.
+   Gateway rejects authenticated requests with the generic `401
+   authentication required` response. Monitor the dependency error metric and
+   service readiness separately when diagnosing an Identity outage.
 5. Never log access tokens, passwords, or full Authorization headers.
 
 ## Token rotation
