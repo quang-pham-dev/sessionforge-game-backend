@@ -5,11 +5,7 @@ on:
     tags:
       - "v*"
 
-permissions:
-  contents: write
-  packages: write
-  id-token: write
-  attestations: write
+permissions: {}
 
 env:
   REGISTRY: ghcr.io
@@ -18,6 +14,8 @@ env:
 jobs:
   verify:
     name: Verify release source
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +38,11 @@ jobs:
   images:
     name: Publish ${{ matrix.name }} image
     needs: verify
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -109,6 +112,8 @@ jobs:
   release:
     name: Create GitHub release
     needs: images
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
